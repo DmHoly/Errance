@@ -121,6 +121,7 @@ class Enemy:
     stun: float = 0.0
     hit_swing: int = -1
     dir: tuple[float, float] = (0.0, 0.0)
+    kind: int = 0                          # apparence (esprit, gélatine, squelette, chauve-souris) : purement visuel
 
     @property
     def rect(self):
@@ -249,6 +250,8 @@ class World:
             picks = [Pickup(x, y) for x, y in room.hearts]
             if room.chest:
                 picks.append(Pickup(room.chest[0], room.chest[1], kind="chest"))
+            for i, f in enumerate(foes):
+                f.kind = (rx * 7 + ry * 13 + i) % 4
             self.rooms[(rx, ry)] = (room, foes, picks)
             self.events.append("room")
 

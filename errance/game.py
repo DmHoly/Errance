@@ -74,6 +74,13 @@ class Game:
                 self.sheets[nm] = (pygame.image.load(str(SPRITES / f"{nm}.png")).convert_alpha(), json.loads((SPRITES / f"{nm}.json").read_text()))
             except Exception:
                 pass
+        self.sheet4: dict[str, pygame.Surface] = {}      # feuilles 4x4 de 32 px : lignes bas, gauche, droite, haut
+        for nm in ("hero", "spirit", "slime", "skeleton", "bat", "boss"):
+            f = SPRITES / f"{nm}.png"
+            if f.exists():
+                self.sheet4[nm] = pygame.image.load(str(f)).convert_alpha()
+        self.kinds = [k for k in ("spirit", "slime", "skeleton", "bat") if k in self.sheet4]
+        self.hop = 0.0
         self.fx = Fx(PX_W * Z, PX_H * Z)
         self.fx.enabled = os.environ.get("ERRANCE_FX", "1") != "0"
         self.ground: dict = {}
@@ -121,9 +128,43 @@ class Game:
                 return self.spr[k]
         return None
 
+    def cell4(self, name: str, row: int, col: int, scale: int = 1):
+        img = self.sheet4[name].subsurface((col * 32, row * 32, 32, 32))
+        return pygame.transform.scale(img, (32 * scale, 32 * scale)) if scale > 1 else img
+
+    def hero_new(self, p, t):
+        """Image du héros depuis la feuille : marche 3 images par direction, saut pour l'esquive, bras levés pour le sort, couché à la mort."""
+        fx_, fy_ = p.face
+        row = 0 if fy_ > 0 else 3 if fy_ < 0 else 1 if fx_ < 0 else 2
+        if fx_:
+            self.hdir = fx_
+        self.hop = 0.0
+        if p.hp <= 0:
+            return self.cell4("hero", 3, 3)
+        if p.dash_t > 0:
+            prog = 1 - p.dash_t / .14
+            self.hop = math.sin(prog * math.pi) * 5
+            return self.cell4("hero", 1 if self.hdir < 0 else 2, 3)
+        if self.cast_t > 0:
+            return self.cell4("hero", 0, 3)
+        if p.attack_t > 0:
+            return self.cell4("hero", row, 0)
+        return self.cell4("hero", row, [0, 1, 2, 1][int(t * 10) % 4] if self.moving else 1)
+
+    def foe_new(self, e, t, p):
+        kind = "boss" if e.boss else self.kinds[e.kind % len(self.kinds)]
+        dx, dy = p.x - e.x, p.y - e.y
+        row = (0 if dy > 0 else 3) if abs(dy) > abs(dx) else (1 if dx < 0 else 2)
+        sc = 3 if e.boss else 1                      # le Gardien : même feuille, agrandie au plus proche voisin
+        if e.state == "windup":
+            return self.cell4(kind, 0, 3, sc)
+        if e.state == "lunge":
+            return self.cell4(kind, row, 2, sc)
+        return self.cell4(kind, row, [0, 1, 2, 1][int(t * 8) % 4], sc)
+
     def hero_image(self, p, t):
-        if "hero" in self.sheets:
-            return self.hero_cell(p, t)
+        if "hero" in self.sheet4:
+            return self.hero_new(p, t), False, 0
         """Choisit l'image du héros : roulade, coup, sort, marche (4 temps) ou repos. Retourne (image, retourner, angle)."""
         if p.face[0]:
             self.hdir = p.face[0]
@@ -170,6 +211,8 @@ class Game:
         return self.cell("hero", "idle", int(t * 2), row), flip, 0
 
     def foe_image(self, e, t):
+        if self.sheet4 and (e.boss and "boss" in self.sheet4 or not e.boss and self.kinds):
+            return self.foe_new(e, t, self.world.player)
         if not e.boss and "enemy" in self.sheets:
             if e.state == "windup":
                 return self.cell("enemy", "windup", int(t * 14))
@@ -337,7 +380,8 @@ class Game:
             img = self.foe_image(e, w.time)
             flash = (255, 255, 255) if e.stun > 0 else (120, 0, 0) if e.state == "windup" and int(e.t * 20) % 2 else None
             if img is not None:
-                self.blit_sprite(img, e.x, e.y, e.w / 2 + (4 if e.boss else (4 if "enemy" in self.sheets else 2)), flip=e.x > p.x, flash=flash)
+                new = self.sheet4 and (e.boss and "boss" in self.sheet4 or not e.boss and self.kinds)
+                self.blit_sprite(img, e.x, e.y, e.w / 2 + (5 if e.boss else 2) if new else e.w / 2 + (4 if e.boss else 2), flip=(not new) and e.x > p.x, flash=flash)
             else:
                 col = (150, 60, 160) if e.boss else (190, 70, 70)
                 pygame.draw.rect(c, (255, 255, 255) if e.stun > 0 else col, (int((e.x - e.w / 2) * Z), int((e.y - e.w / 2) * Z), e.w * Z, e.w * Z))
@@ -348,7 +392,8 @@ class Game:
             img, flip, ang = self.hero_image(p, w.time)
             if img is not None:
                 bob = -1 if self.moving and int(w.time * 9) % 2 and p.dash_t <= 0 and p.attack_t <= 0 else 0
-                self.blit_sprite(img, p.x, p.y + bob, (9 if "hero" in self.sheets else 7) if not ang else 4, flip=flip, angle=ang)
+                new = "hero" in self.sheet4
+                self.blit_sprite(img, p.x, p.y + bob - (self.hop if new else 0), 8 if new else (9 if "hero" in self.sheets else 7) if not ang else 4, flip=flip, angle=ang)
             else:
                 pygame.draw.rect(c, (120, 200, 230), (int((p.x - p.w / 2) * Z), int((p.y - p.w / 2) * Z), p.w * Z, p.w * Z))
 
@@ -357,10 +402,19 @@ class Game:
         drawables.append((p.y + 7, draw_hero))
         for _, fn in sorted(drawables, key=lambda d: d[0]):          # du fond vers l'avant : les arbres cachent ce qui est derrière
             fn()
-        if 0 < p.attack_t < .22:            # arc du coup d'épée
-            sr = p.sword_rect()
-            cx, cy = (sr[0] + sr[2] / 2) * Z, (sr[1] + sr[3] / 2) * Z
-            pygame.draw.circle(c, (255, 245, 200), (int(cx), int(cy)), 11 * Z, 2)
+        if p.attack_t > 0:                   # coup d'épée : lame qui balaie un arc devant le héros
+            prog = 1 - p.attack_t / .30
+            base = math.degrees(math.atan2(p.face[1], p.face[0]))
+            ang = base - 85 + 170 * prog
+            ox, oy = p.x * Z, (p.y - 1) * Z
+            for k in range(7):                                  # traînée
+                a2 = math.radians(ang - k * 9)
+                col = (255 - k * 22, 250 - k * 24, 235 - k * 20)
+                pygame.draw.line(c, col, (ox + math.cos(a2) * 8, oy + math.sin(a2) * 8), (ox + math.cos(a2) * 26, oy + math.sin(a2) * 26), 2)
+            a1 = math.radians(ang)
+            pygame.draw.line(c, (22, 16, 34), (ox + math.cos(a1) * 5, oy + math.sin(a1) * 5), (ox + math.cos(a1) * 29, oy + math.sin(a1) * 29), 6)
+            pygame.draw.line(c, (200, 212, 226), (ox + math.cos(a1) * 6, oy + math.sin(a1) * 6), (ox + math.cos(a1) * 28, oy + math.sin(a1) * 28), 3)
+            pygame.draw.line(c, (250, 252, 255), (ox + math.cos(a1) * 12, oy + math.sin(a1) * 12), (ox + math.cos(a1) * 27, oy + math.sin(a1) * 27), 1)
         for e in w.enemies:                 # télégraphe : au-dessus des sprites pour rester lisible
             if e.state == "windup":
                 wt = WINDUP_BOSS if e.boss else WINDUP
