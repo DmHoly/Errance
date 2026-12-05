@@ -1,0 +1,144 @@
+"""Boucle de jeu pygame : pas fixe de 60 Hz, rendu en 256 x 224 agrandi au plus proche voisin."""
+from __future__ import annotations
+
+import json
+import os
+import time
+from pathlib import Path
+
+import pygame
+
+from .controls import Controls
+from .sim import GH, GW, PX_H, PX_W, TILE, WALL, WATER, DT, Input, World
+
+SAVE = Path(os.environ.get("ERRANCE_SAVE", Path(__file__).resolve().parent.parent / "save.json"))
+SCALE = 3
+BIOMES = [  # sol, mur, eau : palette provisoire, remplacée par les vrais tuiles
+    ((58, 84, 62), (34, 48, 40), (40, 70, 96)),
+    ((70, 82, 58), (46, 52, 36), (36, 78, 104)),
+    ((94, 84, 66), (62, 52, 42), (50, 70, 90)),
+    ((66, 70, 86), (38, 40, 56), (34, 60, 98)),
+]
+
+
+def load_save() -> dict:
+    try:
+        return json.loads(SAVE.read_text())
+    except Exception:
+        return {"deaths": 0, "best_depth": 0, "seed": 1}
+
+
+def store_save(d: dict) -> None:
+    SAVE.write_text(json.dumps(d))
+
+
+class Game:
+    def __init__(self, headless: bool = False) -> None:
+        pygame.init()
+        pygame.display.set_caption("Errance")
+        self.screen = pygame.display.set_mode((PX_W * SCALE, PX_H * SCALE))
+        self.canvas = pygame.Surface((PX_W, PX_H))
+        self.font = pygame.font.Font(None, 14)
+        self.big = pygame.font.Font(None, 28)
+        self.clock = pygame.time.Clock()
+        self.controls = Controls()
+        self.save = load_save()
+        self.world = World(self.save["seed"])
+        self.paused = False
+        self.flash = 0.0
+        self.shake = 0.0
+
+    # ---- rendu
+    def draw(self) -> None:
+        w, c = self.world, self.canvas
+        room = w.room
+        floor, wall, water = BIOMES[room.biome]
+        c.fill(floor)
+        for y in range(GH):
+            for x in range(GW):
+                t = room.tiles[y][x]
+                if t:
+                    pygame.draw.rect(c, wall if t == WALL else water, (x * TILE, y * TILE, TILE, TILE))
+                    if t == WALL:
+                        pygame.draw.rect(c, tuple(min(255, v + 14) for v in wall), (x * TILE, y * TILE, TILE, 3))
+        for e in w.enemies:
+            col = (150, 60, 160) if e.boss else (190, 70, 70)
+            if e.state == "windup" and int(e.t * 20) % 2:
+                col = (255, 230, 120)
+            if e.stun > 0:
+                col = (255, 255, 255)
+            pygame.draw.rect(c, col, (int(e.x - e.w / 2), int(e.y - e.w / 2), e.w, e.w))
+            if e.boss:
+                pygame.draw.rect(c, (30, 20, 40), (60, 8, 136, 5))
+                pygame.draw.rect(c, (190, 80, 200), (61, 9, int(134 * max(0, e.hp) / (18 * (2 + w.depth // 4) // 2 or 1)), 3))
+        p = w.player
+        if not (p.inv > 0 and int(w.time * 20) % 2):
+            pygame.draw.rect(c, (120, 200, 230), (int(p.x - p.w / 2), int(p.y - p.w / 2), p.w, p.w))
+        if p.attack_t > 0:
+            sr = p.sword_rect()
+            pygame.draw.rect(c, (255, 245, 200) if p.attack_t < .22 else (160, 150, 120), tuple(int(v) for v in sr), 1)
+        for i in range(p.max_hp // 2):   # cœurs : 2 points de vie chacun
+            full = p.hp - i * 2
+            col = (220, 70, 80) if full >= 2 else (150, 70, 80) if full == 1 else (50, 30, 40)
+            pygame.draw.rect(c, col, (6 + i * 11, 6, 9, 8))
+        self.text(f"Panneau {w.depth}", PX_W - 70, 6)
+        if w.locked:
+            self.text("Un Gardien ferme le passage", 64, PX_H - 14)
+        if w.dead:
+            s = pygame.Surface((PX_W, PX_H), pygame.SRCALPHA)
+            s.fill((8, 8, 16, 200))
+            c.blit(s, (0, 0))
+            self.text("Tu retournes au Foyer.", 66, 90, big=True)
+            self.text(f"Morts : {self.save['deaths']}   Plus loin : panneau {self.save['best_depth']}", 56, 118)
+            self.text("Frappe pour repartir", 82, 140)
+        elif self.paused:
+            self.text("Pause", 108, 100, big=True)
+        scaled = pygame.transform.scale(c, (PX_W * SCALE, PX_H * SCALE))
+        self.screen.blit(scaled, (0, 0))
+        pygame.display.flip()
+
+    def text(self, s: str, x: int, y: int, big: bool = False) -> None:
+        self.canvas.blit((self.big if big else self.font).render(s, False, (240, 232, 210)), (x, y))
+
+    # ---- boucle
+    def run(self, max_frames: int | None = None) -> None:
+        acc, last, frames = 0.0, time.perf_counter(), 0
+        running = True
+        while running:
+            for ev in pygame.event.get():
+                if ev.type == pygame.QUIT:
+                    running = False
+                elif ev.type in (pygame.CONTROLLERDEVICEADDED, pygame.JOYDEVICEADDED) and not self.controls.pad:
+                    self.controls.connect()
+            now = time.perf_counter()
+            acc += min(.25, now - last)
+            last = now
+            while acc >= DT:
+                acc -= DT
+                inp, pause = self.controls.read()
+                if pause and not self.world.dead:
+                    self.paused = not self.paused
+                if self.world.dead:
+                    if inp.attack:
+                        self.restart()
+                elif not self.paused:
+                    self.world.step(inp)
+                    self.on_events()
+            self.draw()
+            self.clock.tick(60)
+            frames += 1
+            if max_frames and frames >= max_frames:
+                running = False
+        pygame.quit()
+
+    def on_events(self) -> None:
+        ev, self.world.events = self.world.events, []
+        if "death" in ev:
+            self.save["deaths"] += 1
+            self.save["best_depth"] = max(self.save["best_depth"], self.world.depth)
+            store_save(self.save)
+
+    def restart(self) -> None:
+        self.save["seed"] += 1
+        store_save(self.save)
+        self.world = World(self.save["seed"])

@@ -1,0 +1,43 @@
+# ERRANCE
+
+Un voyageur sans nom marche de panneau en panneau. Il meurt, on le rappelle, il repart.
+
+Un roguelike d'action vu de dessus, dans l'esprit des Zelda de la Game Boy et de la Super Nintendo, avec un monde infini : quand on atteint le bord d'un panneau, le suivant naît de la graine du run. Tous les dix panneaux, un Gardien ferme le passage.
+
+Le récit est dans [`docs/LORE.md`](docs/LORE.md).
+
+## Jouer
+
+```sh
+./play.sh
+```
+
+Python 3.10 ou plus. Les dépendances (pygame-ce) s'installent au premier lancement.
+
+| | Clavier | Manette Xbox |
+|---|---|---|
+| Déplacement | flèches, WASD (ZQSD) | stick gauche, croix |
+| Épée | J, Espace | X, B |
+| Esquive | K, Maj | A, RB, gâchette droite |
+| Pause | Échap, P | Menu |
+
+La manette est détectée au lancement et en cours de jeu (branchement à chaud).
+
+## Où on en est
+
+Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant de dessiner.
+
+- [x] déplacement, épée à fenêtre d'activation, esquive avec invincibilité, recul
+- [x] panneaux générés à la volée, déterministes (graine, x, y)
+- [x] ennemis qui annoncent leur coup, Gardien tous les 10 panneaux
+- [x] mort, retour au Foyer, compteur de morts
+- [ ] butin, magie, arbre de compétences (Souvenirs)
+- [ ] pixel art (style Super Nintendo) et rendu HD-2D
+- [ ] musique
+
+## Tests
+
+```sh
+.venv/bin/python -m pytest
+```
+La simulation (`errance/sim.py`) ne dépend pas de pygame : on la teste, et on pourra la faire jouer par des bots.
