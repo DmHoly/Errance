@@ -16,6 +16,8 @@ from .sim import RELICS, GH, GW, LOCK, PX_H, PX_W, TILE, WALL, WATER, WINDUP, WI
 
 SAVE = Path(os.environ.get("ERRANCE_SAVE", Path(__file__).resolve().parent.parent / "save.json"))
 SCALE = 3
+SPRITES = Path(__file__).resolve().parent.parent / "assets" / "sprites"
+AUDIO = Path(__file__).resolve().parent.parent / "assets" / "audio"
 BIOMES = [  # sol, mur, eau : palette provisoire, remplacée par les vrais tuiles
     ((58, 84, 62), (34, 48, 40), (40, 70, 96)),
     ((70, 82, 58), (46, 52, 36), (36, 78, 104)),
@@ -44,6 +46,23 @@ class Game:
         self.font = pygame.font.Font(None, 14)
         self.big = pygame.font.Font(None, 28)
         self.clock = pygame.time.Clock()
+        self.track = None
+        self.spr: dict[str, pygame.Surface] = {}
+        for f in SPRITES.glob("*.png"):
+            self.spr[f.stem] = pygame.image.load(str(f)).convert_alpha()
+        self.walk: dict[str, list[pygame.Surface]] = {}
+        for k, sheet in self.spr.items():
+            if k.endswith("_walk"):
+                n = sheet.get_height()
+                self.walk[k[:-5]] = [sheet.subsurface((i * n, 0, n, n)) for i in range(4)]
+        self.last_pos = (0.0, 0.0)
+        self.moving = False
+        self.mute = os.environ.get("ERRANCE_MUTE") == "1"
+        try:
+            pygame.mixer.init()
+            pygame.mixer.music.set_volume(.5)
+        except Exception:
+            self.mute = True
         self.controls = Controls()
         self.save = load_save()
         self.world = World(self.save["seed"], self.save.get("perks"))
@@ -57,6 +76,23 @@ class Game:
         self.banner_ev: list[str] = []
 
     # ---- rendu
+    def blit_sprite(self, img, x: float, y: float, foot: float, flip: bool = False, flash=None) -> None:
+        """Pose un sprite centré en x, les pieds à y + foot."""
+        if flip:
+            img = pygame.transform.flip(img, True, False)
+        if flash:
+            img = img.copy()
+            img.fill(flash, special_flags=pygame.BLEND_RGB_ADD)
+        self.canvas.blit(img, (int(x - img.get_width() / 2), int(y + foot - img.get_height())))
+
+    def hero_frame(self, p, t):
+        side = p.face[0] != 0
+        key = "hero_e" if side else "hero_s" if p.face[1] >= 0 else "hero_n"
+        key = key if key in self.spr else "hero_s"
+        if key not in self.spr:
+            return None, False
+        img = self.walk[key][int(t * 9) % 4] if self.moving and key in self.walk else self.spr[key]
+        return img, side and p.face[0] < 0
     def draw(self) -> None:
         w, c = self.world, self.canvas
         room = w.room
@@ -75,7 +111,9 @@ class Game:
                 pygame.draw.rect(c, (235, 80, 100), (int(k.x - 4), int(k.y - 4 + bob), 8, 7))
                 pygame.draw.rect(c, (255, 200, 210), (int(k.x - 3), int(k.y - 3 + bob), 2, 2))
         for k in w.pickups:
-            if k.kind == "chest":
+            if k.kind == "chest" and "chest" in self.spr:
+                self.blit_sprite(self.spr["chest"], k.x, k.y, 8)
+            elif k.kind == "chest":
                 pygame.draw.rect(c, (120, 80, 40), (int(k.x - 7), int(k.y - 5), 14, 10))
                 pygame.draw.rect(c, (240, 200, 90), (int(k.x - 7), int(k.y - 5), 14, 3))
                 pygame.draw.rect(c, (240, 200, 90), (int(k.x - 1), int(k.y - 1), 3, 4))
@@ -94,7 +132,13 @@ class Game:
                 col = (255, 230, 120)
             if e.stun > 0:
                 col = (255, 255, 255)
-            pygame.draw.rect(c, col, (int(e.x - e.w / 2), int(e.y - e.w / 2), e.w, e.w))
+            sk = "boss" if e.boss else "enemy"
+            if sk in self.spr:
+                img = self.walk[sk][int(w.time * 6) % 4] if e.state in ("chase", "idle") and sk in self.walk else self.spr[sk]
+                flash = (255, 255, 255) if e.stun > 0 else (120, 0, 0) if e.state == "windup" and int(e.t * 20) % 2 else None
+                self.blit_sprite(img, e.x, e.y, e.w / 2 + (4 if e.boss else 2), flip=e.x > w.player.x, flash=flash)
+            else:
+                pygame.draw.rect(c, col, (int(e.x - e.w / 2), int(e.y - e.w / 2), e.w, e.w))
             if e.state == "windup":         # le point d'exclamation au-dessus de l'ennemi : il va attaquer
                 bx, by = int(e.x), int(e.y - e.w / 2 - (14 if e.boss else 11))
                 pygame.draw.rect(c, (255, 70, 60) if e.t >= (WINDUP_BOSS if e.boss else WINDUP) * LOCK else (255, 220, 110), (bx - 1, by - 5, 3, 6))
@@ -103,8 +147,14 @@ class Game:
                 pygame.draw.rect(c, (30, 20, 40), (60, 8, 136, 5))
                 pygame.draw.rect(c, (190, 80, 200), (61, 9, int(134 * max(0, e.hp) / (18 * (2 + w.depth // 4) // 2 or 1)), 3))
         p = w.player
+        self.moving = abs(p.x - self.last_pos[0]) + abs(p.y - self.last_pos[1]) > .05
+        self.last_pos = (p.x, p.y)
         if not (p.inv > 0 and int(w.time * 20) % 2):
-            pygame.draw.rect(c, (120, 200, 230), (int(p.x - p.w / 2), int(p.y - p.w / 2), p.w, p.w))
+            img, flip = self.hero_frame(p, w.time)
+            if img is not None:
+                self.blit_sprite(img, p.x, p.y, 7, flip=flip)
+            else:
+                pygame.draw.rect(c, (120, 200, 230), (int(p.x - p.w / 2), int(p.y - p.w / 2), p.w, p.w))
         if p.attack_t > 0:
             sr = p.sword_rect()
             pygame.draw.rect(c, (255, 245, 200) if p.attack_t < .22 else (160, 150, 120), tuple(int(v) for v in sr), 1)
@@ -150,6 +200,25 @@ class Game:
     def text(self, s: str, x: int, y: int, big: bool = False) -> None:
         self.canvas.blit((self.big if big else self.font).render(s, False, (240, 232, 210)), (x, y))
 
+    # ---- musique
+    def want_track(self) -> str:
+        w = self.world
+        return "foyer" if w.dead else "gardien" if w.locked else "marche"
+
+    def update_music(self) -> None:
+        want = None if self.mute else self.want_track()
+        if want == self.track:
+            return
+        self.track = want
+        try:
+            if want is None:
+                pygame.mixer.music.fadeout(600)
+            elif (AUDIO / f"music_{want}.ogg").exists():
+                pygame.mixer.music.load(str(AUDIO / f"music_{want}.ogg"))
+                pygame.mixer.music.play(-1, fade_ms=1200)
+        except Exception:
+            self.mute = True
+
     # ---- boucle
     def run(self, max_frames: int | None = None) -> None:
         acc, last, frames = 0.0, time.perf_counter(), 0
@@ -158,6 +227,9 @@ class Game:
             for ev in pygame.event.get():
                 if ev.type == pygame.QUIT:
                     running = False
+                elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_m:
+                    self.mute = not self.mute
+                    self.track = "?"
                 elif ev.type in (pygame.CONTROLLERDEVICEADDED, pygame.JOYDEVICEADDED) and not self.controls.pad:
                     self.controls.connect()
             now = time.perf_counter()
@@ -180,6 +252,7 @@ class Game:
                 elif not self.paused:
                     self.world.step(inp)
                     self.on_events()
+            self.update_music()
             self.draw()
             self.clock.tick(60)
             frames += 1

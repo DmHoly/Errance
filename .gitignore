@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 save.json
 *.egg-info/
+tools/musiclab/out/
+tools/spritelab/out/
