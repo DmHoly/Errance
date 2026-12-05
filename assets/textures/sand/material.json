@@ -1,0 +1,13 @@
+{
+ "name": "sand",
+ "size_px": 64,
+ "pixels_per_unit": 32,
+ "world_size": 2.0,
+ "channels": [
+  "albedo",
+  "normal",
+  "roughness",
+  "height"
+ ],
+ "seed": 42
+}

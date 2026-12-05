@@ -1,0 +1,15 @@
+{
+ "name": "crystal",
+ "size_px": 32,
+ "pixels_per_unit": 32,
+ "world_size": 1.0,
+ "channels": [
+  "albedo",
+  "normal",
+  "roughness",
+  "height",
+  "emission",
+  "metallic"
+ ],
+ "seed": 42
+}

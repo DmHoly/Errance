@@ -1,9 +1,9 @@
 .venv/
 __pycache__/
 .pytest_cache/
-save.json
 *.egg-info/
+.godot/
 tools/musiclab/out/
-tools/spritelab/out/
+tools/asset_factory/out/
 assets/exemple/
-assets/tiles/*_raw.png
+captures/

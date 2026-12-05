@@ -1,0 +1,23 @@
+# Conventions d'assets
+
+- **Densité** : 32 texels par unité du monde. Un matériau de N px couvre N/32 unités (`world_size` dans `material.json`).
+- **Résolutions autorisées** : 16, 32, 64, 128 px, carrées. 64 px pour les grandes surfaces répétées (herbe, terre, sable, colombage) afin de limiter la répétition visible.
+- **Palettes** : rampes de 4 à 6 couleurs par matériau, jamais interpolées (`apply_ramp`). Maximum 64 couleurs par albedo (vérifié par `validate`).
+- **Pas de textures HD pixelisées** : chaque texture est dessinée à sa résolution réelle (bruit, Voronoï, motifs).
+- **Height maps** : calculées par le générateur à partir de la géométrie du motif (joints, cailloux, strates), pas par conversion en gris de l'albedo. Les normales en dérivent (différences finies, raccord périodique).
+- **Meshes** : GLB, ombrage plat, UV en unités du monde, nœuds nommés par matériau (`walls`, `roof`, `base`, `wood`, `glow`, `leaves`, `trunk`). Rochers, arbres, cristaux utilisent un mappage triplanaire.
+- **Sprites** : feuilles de cellules régulières, fond transparent, filtrage Nearest, pieds alignés sur le bas (`foot_px`).
+- **Reproductibilité** : tout est généré depuis (seed, configuration, version) ; le manifeste `data/manifests/assets.json` en garde la trace et l'empreinte.
+
+## CLI
+
+```sh
+cd tools
+python -m asset_factory generate texture --type grass --seed 42
+python -m asset_factory generate mesh --seed 42
+python -m asset_factory generate sprites
+python -m asset_factory build --seed 42
+python -m asset_factory validate assets
+```
+
+Pas encore implémentés : `generate terrain --biome`, `process sprites`, `build --config biome.json` (voir `ROADMAP.md`). La CLI refuse ce qu'elle ne sait pas faire.

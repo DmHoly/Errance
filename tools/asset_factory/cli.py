@@ -1,0 +1,70 @@
+"""Interface en ligne de commande : python -m asset_factory <commande>."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import VERSION
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="asset_factory", description=f"HD-2D Asset Factory {VERSION}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    gen = sub.add_parser("generate", help="générer une texture, un mesh ou des sprites")
+    gen.add_argument("kind", choices=["texture", "mesh", "sprites"])
+    gen.add_argument("--type", default="all", help="nom de la texture/du mesh (all = tous)")
+    gen.add_argument("--seed", type=int, default=42)
+    gen.add_argument("--size", type=int, default=None, help="résolution en pixels (16, 32, 64, 128)")
+    bld = sub.add_parser("build", help="tout régénérer depuis une configuration JSON")
+    bld.add_argument("--config", default=None)
+    bld.add_argument("--seed", type=int, default=42)
+    val = sub.add_parser("validate", help="valider les assets (taille, alpha, cohérence du manifeste)")
+    val.add_argument("path", nargs="?", default="assets")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "generate":
+        return _generate(args.kind, args.type, args.seed, args.size)
+    if args.cmd == "build":
+        seed = args.seed
+        if args.config:
+            seed = json.load(open(args.config)).get("seed", seed)
+        for kind in ("texture", "mesh", "sprites"):
+            _generate(kind, "all", seed, None)
+        return 0
+    if args.cmd == "validate":
+        from .validation.checks import run
+        return run(args.path)
+    return 1
+
+
+def _generate(kind: str, what: str, seed: int, size: int | None) -> int:
+    if kind == "texture":
+        from .textures.generators import REGISTRY
+        from .textures.materials import build
+        names = list(REGISTRY) if what == "all" else [what]
+        for n in names:
+            if n not in REGISTRY:
+                print(f"texture inconnue : {n} (disponibles : {', '.join(REGISTRY)})", file=sys.stderr)
+                return 2
+            print("texture", n, build(n, seed, size))
+    elif kind == "mesh":
+        from .geometry import builders
+        if what == "all":
+            for p in builders.build_all(seed):
+                print("mesh", p)
+        else:
+            fn = getattr(builders, what, None)
+            if fn is None:
+                print(f"mesh inconnu : {what}", file=sys.stderr)
+                return 2
+            print("mesh", fn(seed))
+    else:
+        from .sprites.props import tufts
+        for p in tufts(seed):
+            print("sprites", p)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
