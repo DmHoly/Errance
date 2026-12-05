@@ -74,7 +74,7 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
                 continue                   # le centre reste libre : pas de panneau sans passage
             for yy in range(y, y + h):
                 for xx in range(x, x + w):
-                    t[yy][xx] = kind if r.random() < .8 else WALL
+                    t[yy][xx] = kind if r.random() < .3 else WALL      # surtout des obstacles debout (arbres, rochers), un peu d'eau
     spawns = []
     if boss:
         spawns = [(PX_W / 2, 52)]

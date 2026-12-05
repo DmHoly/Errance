@@ -56,6 +56,11 @@ class Game:
         for f in SPRITES.glob("*.png"):
             self.spr[f.stem] = pygame.image.load(str(f)).convert_alpha()
         self.sheets: dict[str, tuple[pygame.Surface, dict]] = {}
+        self.props_sheet = None
+        try:
+            self.props_sheet = (pygame.image.load(str(SPRITES / "props.png")).convert_alpha(), json.loads((SPRITES / "props.json").read_text()))
+        except Exception:
+            pass
         for nm in ("hero", "enemy"):
             try:
                 self.sheets[nm] = (pygame.image.load(str(SPRITES / f"{nm}.png")).convert_alpha(), json.loads((SPRITES / f"{nm}.json").read_text()))
@@ -183,7 +188,7 @@ class Game:
             for x in range(GW):
                 t = room.tiles[y][x]
                 ox, oy = x * TILE, y * TILE
-                if t == WALL:
+                if t == WALL and not self.is_prop(x, y):
                     pygame.draw.rect(s, sh(wall, r.randint(-5, 5)), (ox, oy, TILE, TILE))
                     for by in (0, 5, 10):                      # briques
                         pygame.draw.line(s, sh(wall, -22), (ox, oy + by), (ox + TILE, oy + by))
@@ -191,7 +196,7 @@ class Game:
                         for bx in range(off, TILE, 8):
                             pygame.draw.line(s, sh(wall, -22), (ox + bx, oy + by), (ox + bx, oy + by + 4))
                     pygame.draw.line(s, sh(wall, 26), (ox, oy), (ox + TILE, oy))
-                elif t:
+                elif t == 2:
                     pygame.draw.rect(s, water, (ox, oy, TILE, TILE))
                 else:
                     pygame.draw.rect(s, sh(floor, r.randint(-4, 4) + (3 if (x + y) % 2 else 0)), (ox, oy, TILE, TILE))
@@ -206,6 +211,45 @@ class Game:
         if len(self.ground) > 40:
             self.ground.pop(next(iter(self.ground)))
         return s
+
+    @staticmethod
+    def is_prop(x: int, y: int) -> bool:
+        return 1 <= x <= GW - 2 and 1 <= y <= GH - 2
+
+    def room_props(self, room) -> list[tuple[float, float, str]]:
+        """Props debout d'un panneau (arbres, rochers, colonnes, torches) : (x, y du pied, nom), choisis selon le biome."""
+        key = ("props", self.world.seed, room.rx, room.ry)
+        if key in self.ground:
+            return self.ground[key]
+        out = []
+        for y in range(GH):
+            for x in range(GW):
+                if room.tiles[y][x] != WALL or not self.is_prop(x, y):
+                    continue
+                r = random.Random(hash((self.world.seed, room.rx, room.ry, x, y)) & 0xFFFFFF)
+                q = r.random()
+                if room.boss:
+                    name = "torch" if (x, y) in ((3, 3), (12, 3), (3, 10), (12, 10)) else f"pillar_{r.randint(0, 1)}"
+                elif room.biome == 0:
+                    name = f"tree_green_{r.randint(0, 2)}" if q < .6 else f"pine_{r.randint(0, 1)}" if q < .8 else f"bush_{r.randint(0, 2)}"
+                elif room.biome == 1:
+                    name = f"tree_meadow_{r.randint(0, 2)}" if q < .4 else f"bush_{r.randint(0, 2)}" if q < .7 else f"rock_{r.randint(0, 2)}" if q < .9 else f"tree_autumn_{r.randint(0, 1)}"
+                elif room.biome == 2:
+                    name = f"rock_{r.randint(0, 2)}" if q < .4 else f"pillar_{r.randint(0, 1)}" if q < .7 else f"dead_{r.randint(0, 1)}" if q < .9 else f"bush_{r.randint(0, 2)}"
+                else:
+                    name = f"dead_{r.randint(0, 1)}" if q < .4 else f"rock_{r.randint(0, 2)}" if q < .7 else f"pine_{r.randint(0, 1)}" if q < .9 else f"bush_{r.randint(0, 2)}"
+                out.append((x * TILE + TILE / 2, y * TILE + TILE - 2, name))
+        self.ground[key] = out
+        return out
+
+    def prop_image(self, name: str, t: float):
+        if not self.props_sheet:
+            return None
+        sh, meta = self.props_sheet
+        if name == "torch":
+            name = f"torch_{int(t * 8) % 4}"
+        x, y = meta["items"][name]
+        return sh.subsurface((x, y, meta["cell"][0], meta["cell"][1]))
 
     # ---- rendu
     def draw(self) -> None:
@@ -248,7 +292,19 @@ class Game:
             shadow(e.x, e.y + e.w / 2 + 1, e.w * .55, 2.2 if not e.boss else 4)
         for k in (q for q in w.pickups if q.kind == "chest"):
             shadow(k.x, k.y + 6, 7, 2)
-        for e in sorted(w.enemies, key=lambda q: q.y):
+        props = self.room_props(room) if self.props_sheet else []
+        torches = []
+        for px_, py_, name in props:
+            shadow(px_ + 4, py_ - 1, 9 if "pillar" not in name and "torch" not in name else 6, 2.6)
+            if name == "torch":
+                torches.append((px_ * Z, (py_ - 20) * Z, .85))
+
+        def draw_prop(px_, py_, name):
+            img = self.prop_image(name, w.time)
+            fx_, fy_ = self.props_sheet[1]["cell"][0], self.props_sheet[1]["foot"]
+            c.blit(img, (int(px_ * Z - fx_ / 2), int(py_ * Z - fy_)))
+
+        def draw_foe(e):
             img = self.foe_image(e, w.time)
             flash = (255, 255, 255) if e.stun > 0 else (120, 0, 0) if e.state == "windup" and int(e.t * 20) % 2 else None
             if img is not None:
@@ -256,13 +312,22 @@ class Game:
             else:
                 col = (150, 60, 160) if e.boss else (190, 70, 70)
                 pygame.draw.rect(c, (255, 255, 255) if e.stun > 0 else col, (int((e.x - e.w / 2) * Z), int((e.y - e.w / 2) * Z), e.w * Z, e.w * Z))
-        if not (p.inv > 0 and p.dash_t <= 0 and int(w.time * 20) % 2):   # clignote après un coup reçu, pas pendant la roulade
+
+        def draw_hero():
+            if p.inv > 0 and p.dash_t <= 0 and int(w.time * 20) % 2:   # clignote après un coup reçu, pas pendant la roulade
+                return
             img, flip, ang = self.hero_image(p, w.time)
             if img is not None:
                 bob = -1 if self.moving and int(w.time * 9) % 2 and p.dash_t <= 0 and p.attack_t <= 0 else 0
                 self.blit_sprite(img, p.x, p.y + bob, (9 if "hero" in self.sheets else 7) if not ang else 4, flip=flip, angle=ang)
             else:
                 pygame.draw.rect(c, (120, 200, 230), (int((p.x - p.w / 2) * Z), int((p.y - p.w / 2) * Z), p.w * Z, p.w * Z))
+
+        drawables = [(py_, lambda a=px_, b=py_, n=name: draw_prop(a, b, n)) for px_, py_, name in props]
+        drawables += [(e.y + e.w / 2, lambda e=e: draw_foe(e)) for e in w.enemies]
+        drawables.append((p.y + 7, draw_hero))
+        for _, fn in sorted(drawables, key=lambda d: d[0]):          # du fond vers l'avant : les arbres cachent ce qui est derrière
+            fn()
         if 0 < p.attack_t < .22:            # arc du coup d'épée
             sr = p.sword_rect()
             cx, cy = (sr[0] + sr[2] / 2) * Z, (sr[1] + sr[3] / 2) * Z
@@ -283,6 +348,7 @@ class Game:
         lights = [(p.x * Z, (p.y - 4) * Z, 1.0)]
         lights += [(k.x * Z, k.y * Z, .35) for k in w.pickups if k.kind == "chest"]
         lights += [(b.x * Z, b.y * Z, .6) for b in w.bolts]
+        lights += torches
         self.fx.apply(c, w.time, lights)
         for i in range(p.max_hp // 2):      # cœurs : 2 points de vie chacun
             full = p.hp - i * 2
