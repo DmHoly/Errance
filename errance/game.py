@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pygame
 
+from . import meta
 from .controls import Controls
 import math
 
@@ -27,7 +28,7 @@ def load_save() -> dict:
     try:
         return json.loads(SAVE.read_text())
     except Exception:
-        return {"deaths": 0, "best_depth": 0, "seed": 1}
+        return {"deaths": 0, "best_depth": 0, "seed": 1, "fragments": 0, "perks": {}}
 
 
 def store_save(d: dict) -> None:
@@ -45,7 +46,10 @@ class Game:
         self.clock = pygame.time.Clock()
         self.controls = Controls()
         self.save = load_save()
-        self.world = World(self.save["seed"])
+        self.world = World(self.save["seed"], self.save.get("perks"))
+        self.gain = 0
+        self.sel = 0
+        self._my = 0
         self.paused = False
         self.flash = 0.0
         self.shake = 0.0
@@ -124,9 +128,19 @@ class Game:
             s = pygame.Surface((PX_W, PX_H), pygame.SRCALPHA)
             s.fill((8, 8, 16, 200))
             c.blit(s, (0, 0))
-            self.text("Tu retournes au Foyer.", 66, 90, big=True)
-            self.text(f"Morts : {self.save['deaths']}   Plus loin : panneau {self.save['best_depth']}", 56, 118)
-            self.text("Frappe pour repartir", 82, 140)
+            self.text("Le Foyer", 98, 8, big=True)
+            self.text(f"Panneau {w.depth}   +{self.gain} Souvenirs   (en réserve : {self.save['fragments']})", 20, 32)
+            for i, k in enumerate(meta.ORDER):
+                name, desc, _ = meta.PERKS[k]
+                lv, pc = meta.level(self.save, k), meta.cost(self.save, k)
+                y = 52 + i * 22
+                if i == self.sel:
+                    pygame.draw.rect(self.canvas, (60, 56, 90), (14, y - 3, 228, 20))
+                price = "max" if pc is None else f"{pc}"
+                self.text(f"{name}  {'o' * lv}{'.' * (len(meta.PERKS[k][2]) - lv)}", 20, y)
+                self.text(desc, 20, y + 9)
+                self.text(price, 220, y + 4)
+            self.text("Haut/Bas  Frappe: acheter  Esquive: partir", 8, PX_H - 14)
         elif self.paused:
             self.text("Pause", 108, 100, big=True)
         scaled = pygame.transform.scale(c, (PX_W * SCALE, PX_H * SCALE))
@@ -155,7 +169,13 @@ class Game:
                 if pause and not self.world.dead:
                     self.paused = not self.paused
                 if self.world.dead:
-                    if inp.attack:
+                    sy = (inp.my > .5) - (inp.my < -.5)
+                    if sy and sy != self._my:
+                        self.sel = (self.sel + sy) % len(meta.ORDER)
+                    self._my = sy
+                    if inp.attack and meta.buy(self.save, meta.ORDER[self.sel]):
+                        store_save(self.save)
+                    elif inp.dash:
                         self.restart()
                 elif not self.paused:
                     self.world.step(inp)
@@ -172,10 +192,13 @@ class Game:
         self.banner_ev = ev
         if "death" in ev:
             self.save["deaths"] += 1
+            self.gain = meta.earned(self.world.depth, self.world.kills, self.world.bosses)
+            self.save["fragments"] = self.save.get("fragments", 0) + self.gain
+            self.sel = 0
             self.save["best_depth"] = max(self.save["best_depth"], self.world.depth)
             store_save(self.save)
 
     def restart(self) -> None:
         self.save["seed"] += 1
         store_save(self.save)
-        self.world = World(self.save["seed"])
+        self.world = World(self.save["seed"], self.save.get("perks"))

@@ -197,8 +197,9 @@ DASH_T, DASH_CD, DASH_SPEED = .14, .55, 230.0
 
 
 class World:
-    def __init__(self, seed: int = 1):
+    def __init__(self, seed: int = 1, perks: dict | None = None):
         self.seed = seed
+        self.bosses = 0
         self.player = Player()
         self.rooms: dict[tuple[int, int], tuple[Room, list[Enemy], list[Pickup]]] = {}
         self.kills = 0
@@ -211,6 +212,9 @@ class World:
         self.dead = False
         self.events: list[str] = []        # pour le rendu et le son : "hit", "kill", "hurt", "room"...
         self._enter(0, 0, new=True)
+        if perks:
+            from .meta import apply
+            apply(self, perks)
 
     # ---- panneaux
     @property
@@ -423,6 +427,7 @@ class World:
     def _drop(self, e: Enemy) -> None:
         """Un ennemi vaincu laisse parfois un cœur ; un Gardien en laisse deux. Au bout de 4 morts sans cœur, le suivant en laisse un."""
         self.kills += 1
+        self.bosses += e.boss
         self.player.mana = min(self.player.max_mana, self.player.mana + .35)   # frapper recharge un peu la magie
         r = random.Random(self.seed * 31 + self.kills)
         if e.boss:

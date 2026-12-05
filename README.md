@@ -36,7 +36,7 @@ Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant 
 - [x] soin : cœurs laissés par les ennemis (au moins un tous les 4), parfois posés dans un panneau, deux après un Gardien
 - [x] magie : un trait de feu (L, E ou Y / LB), 2 charges qui se régénèrent et se rechargent en tuant
 - [x] coffres à reliques (lame, bottes, cœur de pierre, sablier, fiole), un après chaque Gardien
-- [ ] arbre de compétences (Souvenirs) entre les morts
+- [x] arbre de Souvenirs au Foyer : chaque mort rapporte des fragments (2 par panneau, 1 par ennemi, 10 par Gardien) à dépenser en bonus permanents
 - [ ] pixel art (style Super Nintendo) et rendu HD-2D
 - [ ] musique
 
