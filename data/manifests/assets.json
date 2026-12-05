@@ -601,6 +601,24 @@
    "generator_version": "0.1.0",
    "seed": 42
   },
+  "sprites/urban": {
+   "config": {
+    "count": 9
+   },
+   "files": {
+    "assets/sprites/urban/poster_0.png": "aca610869977de0d",
+    "assets/sprites/urban/poster_1.png": "8046c17a3ed9c8ce",
+    "assets/sprites/urban/poster_2.png": "3e203433d434583d",
+    "assets/sprites/urban/poster_3.png": "3e32a6671e8f5e53",
+    "assets/sprites/urban/poster_4.png": "9710216ff6b5f0b2",
+    "assets/sprites/urban/poster_5.png": "3c646a4fa26b17c7",
+    "assets/sprites/urban/poster_6.png": "5e36d776a9bc31f9",
+    "assets/sprites/urban/poster_7.png": "fc96650db79848a3",
+    "assets/sprites/urban/steam_sheet.png": "68fb1474852e5c99"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "texture/_import_test": {
    "config": {
     "colors": 16,

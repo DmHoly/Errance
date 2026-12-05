@@ -85,3 +85,15 @@ def test_neon_signs_have_dark_plate_and_bright_tubes():
     assert (lum < 40).mean() > .6          # plaque majoritairement sombre
     assert (lum > 150).sum() >= 8          # tubes lumineux présents
     assert (signs.horizontal(42, "turquoise", 4) == img).all()
+
+
+def test_urban_sprites_are_deterministic_and_pixel_art():
+    import numpy as np
+    from asset_factory.sprites import urban
+    a, b = urban.poster(42, 3), urban.poster(42, 3)
+    assert (a == b).all() and a.shape == (24, 16, 4)
+    assert len(np.unique(a.reshape(-1, 4), axis=0)) <= 12          # palette limitée
+    s = urban.steam_frame(42, 1)
+    assert (s == urban.steam_frame(42, 1)).all()
+    assert set(np.unique(s[..., 3])) <= {0, 60, 110, 170}          # alpha quantifié : pas de dégradé lisse
+    assert (s[..., 3] > 0).any()

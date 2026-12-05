@@ -35,7 +35,8 @@ var _occ_bodies: StaticBody3D
 var _facade_mats: Array[ShaderMaterial] = []
 var _buildings: Array[Dictionary] = []           # {center, half, floors, height, row, side, style}
 var _boxes: Array[AABB] = []
-var _lights_budget := 36
+var gen: CyberGen
+var _ground_mat: ShaderMaterial
 var _rain: GPUParticles3D
 var _sign_cache: Dictionary = {}
 var _why: Dictionary = {}
@@ -55,11 +56,13 @@ func _ready() -> void:
 	_occ_bodies.collision_mask = 0
 	add_child(_occ_bodies)
 	_setup_director()
-	_plan_buildings()
-	print(_plan_stats(), " ", _why)
-	_build_buildings()
-	_build_street_furniture()
-	_build_cables()
+	gen = CyberGen.new()
+	gen.setup(self, director, seed_value, _arg("--mass=", "district"))
+	gen.generate(self, _bodies, _occ_bodies, renderer)
+	_paint_maps()
+	_buildings = gen.buildings
+	_boxes = gen.boxes()
+	print("iter7 ", gen.stats)
 	_build_player()
 	_build_camera()
 	_build_atmosphere()
@@ -134,7 +137,7 @@ func path_x(z: float) -> float:
 	return 40.0 + 3.0 * sin(z * 0.11 + 0.4) + 1.1 * sin(z * 0.29 + 2.0)
 
 
-func _plaza_e(x: float, z: float) -> float:
+func plaza_e(x: float, z: float) -> float:
 	var c := path_x(PLAZA_Z)
 	return pow((x - c) / PLAZA_R.x, 2.0) + pow((z - PLAZA_Z) / PLAZA_R.y, 2.0)
 
@@ -142,7 +145,7 @@ func _plaza_e(x: float, z: float) -> float:
 func _kind_at(x: float, z: float) -> int:
 	var px := path_x(z)
 	var d := absf(x - px)
-	var e := _plaza_e(x, z)
+	var e := plaza_e(x, z)
 	if e < 1.0:
 		if e > 0.25 and (int(floor(x / 2.0)) * 7 + int(floor(z / 2.0)) * 13) % 11 == 0:
 			return 3
@@ -186,6 +189,8 @@ func _build_terrain() -> void:
 	top.shader = load("res://addons/hd2d/shaders/city_ground.gdshader")
 	top.set_shader_parameter("kind_map", ImageTexture.create_from_image(img))
 	top.set_shader_parameter("map_size", Vector2(W, D))
+	_ground_mat = top
+	_set_default_maps()
 	var names := ["asphalt", "sidewalk", "concrete", "grate"]
 	for i in names.size():
 		var dir := "res://assets/textures/%s/" % names[i]
@@ -232,7 +237,7 @@ func _setup_director() -> void:
 	for ix in range(-4, 5):
 		for iz in range(-2, 3):
 			var p := pc + Vector2(ix * 2.2, iz * 2.4)
-			if _plaza_e(p.x, p.y) < 1.0:
+			if plaza_e(p.x, p.y) < 1.0:
 				pts.append(p)
 	for a in ALLEYS:
 		var az: float = a["z"]
@@ -243,15 +248,16 @@ func _setup_director() -> void:
 
 func _camera_profile() -> HD2DCameraProfile:
 	var p := HD2DCameraProfile.new()
-	p.pitch_deg = 38.0
-	p.yaw_deg = 30.0
-	p.distance = 31.0
-	p.fov = 26.0
+	var cfg := _arg("--camera=", "34,30,24,26").split(",")          # pitch, yaw, distance, fov (étude de configuration caméra)
+	p.pitch_deg = float(cfg[0])
+	p.yaw_deg = float(cfg[1])
+	p.distance = float(cfg[2])
+	p.fov = float(cfg[3])
 	p.follow_speed = 6.0
 	return p
 
 
-func _lot_blocked(center: Vector2, half: Vector2, row: int) -> bool:
+func lot_blocked(center: Vector2, half: Vector2, row: int) -> bool:
 	var px := path_x(center.y)
 	var side := signf(center.x - px)
 	for a in ALLEYS:
@@ -260,358 +266,10 @@ func _lot_blocked(center: Vector2, half: Vector2, row: int) -> bool:
 	if row == 0:
 		for ix in [-1.0, 0.0, 1.0]:
 			for iz in [-1.0, 0.0, 1.0]:
-				if _plaza_e(center.x + half.x * ix, center.y + half.y * iz) < 1.18:
+				if plaza_e(center.x + half.x * ix, center.y + half.y * iz) < 1.18:
 					return true
 	return false
 
-
-func _plan_buildings() -> void:
-	_buildings.clear()
-	for side in [-1.0, 1.0]:
-		for row in 3:
-			var z := 3.0
-			while z < D - 1.0:
-				var lw := _rng.randf_range(5.0, 9.0)
-				var zc := z + lw * 0.5
-				z += lw
-				var depth: float = float(ROW_DEPTH[row]) * _rng.randf_range(0.9, 1.0)
-				var cx: float = path_x(zc) + float(side) * (float(ROW_START[row]) + depth * 0.5)
-				var center := Vector2(cx, zc)
-				var half := Vector2(depth * 0.5, lw * 0.5 - 0.15)
-				if cx - half.x < -1.0 or cx + half.x > W + 1.0:
-					continue
-				var zn := director.zone_at(zc)
-				if row == 0 and _rng.randf() < float(zn["gap"]):
-					_why["gap"] = _why.get("gap", 0) + 1
-					continue
-				if _lot_blocked(center, half, row):
-					_why["blocked%d" % row] = _why.get("blocked%d" % row, 0) + 1
-					continue
-				var m := director.mass(cx, zc)
-				var floors := int(round(lerpf(4.0, 12.0, m) * float(zn["height"]) * float(ROW_HEIGHT[row]) * _rng.randf_range(0.88, 1.12)))
-				# cadrage : les volumes d'entrée du côté opposé à la caméra montent haut et encadrent la scène
-				if director.enabled and row == 0 and zc > 50.0 and side < 0.0:
-					floors = maxi(floors, 12)
-				var cap := director.clearance(center, half)
-				var h := GROUND_H + floors * FLOOR_H
-				var shed := false
-				if h > cap:
-					floors = int(floor((cap - GROUND_H) / FLOOR_H))
-					if floors < 2:
-						# côté caméra, collé au parcours : volume bas (kiosque, atelier, conteneurs) au lieu d'un immeuble qui masquerait le héros
-						if row == 0 and cap >= GROUND_H:
-							floors = 0
-							h = clampf(cap, GROUND_H, GROUND_H + 0.5)
-							shed = true
-						else:
-							continue                                   # lot laissé vide : espace négatif
-					else:
-						h = GROUND_H + floors * FLOOR_H
-				_buildings.append({"center": center, "half": half, "floors": floors, "height": h, "row": row, "side": side,
-						"style": 0 if _rng.randf() < 0.7 else 1, "seed": _rng.randf_range(0.0, 8.0), "shed": shed})
-
-
-func _plan_stats() -> String:
-	var out := "lots : %d" % _buildings.size()
-	for side in [-1.0, 1.0]:
-		for row in 3:
-			var n := 0
-			var hs := 0.0
-			for b in _buildings:
-				if float(b["side"]) == side and int(b["row"]) == row:
-					n += 1
-					hs += float(b["height"])
-			out += " | cote %+d rangee %d : %d (h moy %.1f)" % [int(side), row, n, hs / maxi(n, 1)]
-	return out
-
-
-func _facade_material(style: int) -> ShaderMaterial:
-	while _facade_mats.size() < 2:
-		var m := ShaderMaterial.new()
-		m.shader = load("res://addons/hd2d/shaders/facade.gdshader")
-		var wall := "concrete" if _facade_mats.is_empty() else "metal_plate"
-		m.set_shader_parameter("wall_tex", HD2DMaterials.load_texture("res://assets/textures/%s/albedo.png" % wall, true))
-		m.set_shader_parameter("wall_nrm", HD2DMaterials.load_texture("res://assets/textures/%s/normal.png" % wall, true))
-		m.set_shader_parameter("metal_tex", HD2DMaterials.load_texture("res://assets/textures/metal_plate/albedo.png", true))
-		m.set_shader_parameter("wall_scale", 1.0 / HD2DMaterials.world_size(wall))
-		_facade_mats.append(m)
-	return _facade_mats[style]
-
-
-func _tri_mat(tex: String, tint := Color.WHITE, rough := 0.7, metal := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = HD2DMaterials.load_texture("res://assets/textures/%s/albedo.png" % tex, true)
-	m.albedo_color = tint
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE / HD2DMaterials.world_size(tex)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	m.roughness = rough
-	m.metallic = metal
-	return m
-
-
-func _box(pos: Vector3, size: Vector3, mat: Material, node_name := "", parent: Node = null) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	if node_name != "":
-		mi.name = node_name
-	(parent if parent else self).add_child(mi)
-	return mi
-
-
-func _build_buildings() -> void:
-	var roof_mat := _tri_mat("metal_plate", Color(0.7, 0.72, 0.72), 0.55, 0.5)
-	for i in _buildings.size():
-		var b := _buildings[i]
-		var c: Vector2 = b["center"]
-		var hf: Vector2 = b["half"]
-		var h: float = b["height"]
-		var tint_k := _rng.randf_range(0.82, 1.05)
-		var warm := _rng.randf() < 0.5
-		var tint := Color(tint_k * (1.04 if warm else 0.94), tint_k, tint_k * (0.94 if warm else 1.06))
-		var body := _box(Vector3(c.x, h * 0.5 - 0.15, c.y), Vector3(hf.x * 2.0, h + 0.3, hf.y * 2.0), _facade_material(int(b["style"])), "B%d" % i)
-		body.set_instance_shader_parameter("seed", float(b["seed"]))
-		body.set_instance_shader_parameter("top_y", h)
-		body.set_instance_shader_parameter("base_tint", Vector3(tint.r, tint.g, tint.b))
-		var top := h
-		if int(b["floors"]) >= 9:                                       # retrait : silhouette en gradins
-			var th := FLOOR_H * 3.0
-			var tier := _box(Vector3(c.x, h + th * 0.5, c.y), Vector3(hf.x * 1.5, th, hf.y * 1.5), _facade_material(int(b["style"])), "T%d" % i)
-			tier.set_instance_shader_parameter("seed", float(b["seed"]) + 1.7)
-			tier.set_instance_shader_parameter("top_y", h + th)
-			tier.set_instance_shader_parameter("base_tint", Vector3(tint.r, tint.g, tint.b))
-			top = h + th
-		_rooftop(c, hf, top, roof_mat, i)
-		_boxes.append(AABB(Vector3(c.x - hf.x, 0.0, c.y - hf.y), Vector3(hf.x * 2.0, top, hf.y * 2.0)))
-		for body_parent in [_bodies, _occ_bodies]:
-			var cs := CollisionShape3D.new()
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(hf.x * 2.0, top, hf.y * 2.0)
-			cs.shape = bs
-			cs.position = Vector3(c.x, top * 0.5, c.y)
-			(body_parent as Node).add_child(cs)
-		if int(b["row"]) == 0 and (int(b["floors"]) >= 3 or bool(b["shed"])):
-			_add_signs(b, i)
-
-
-func _rooftop(c: Vector2, hf: Vector2, top: float, mat: Material, idx: int) -> void:
-	var n := _rng.randi_range(1, 3)
-	for k in n:
-		var p := Vector3(c.x + _rng.randf_range(-hf.x * 0.6, hf.x * 0.6), top, c.y + _rng.randf_range(-hf.y * 0.6, hf.y * 0.6))
-		match _rng.randi_range(0, 2):
-			0:
-				_box(p + Vector3(0, 0.3, 0), Vector3(_rng.randf_range(0.8, 1.4), 0.6, _rng.randf_range(0.6, 1.0)), mat)
-			1:
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.5
-				cm.bottom_radius = 0.5
-				cm.height = 1.1
-				var mi := MeshInstance3D.new()
-				mi.mesh = cm
-				mi.material_override = mat
-				mi.position = p + Vector3(0, 0.55, 0)
-				add_child(mi)
-			_:
-				_box(p + Vector3(0, 1.4, 0), Vector3(0.06, 2.8, 0.06), mat)
-
-
-# ---------------------------------------------------------------- enseignes
-
-func _sign_tex(name: String) -> Dictionary:
-	if _sign_cache.has(name):
-		return _sign_cache[name]
-	var tex := HD2DMaterials.load_texture("res://assets/sprites/signs/%s.png" % name, false)
-	var img := tex.get_image()
-	var best := Color.WHITE
-	var bl := -1.0
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			var l := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
-			if l > bl:
-				bl = l
-				best = c
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://addons/hd2d/shaders/neon_sign.gdshader")
-	mat.set_shader_parameter("sign_tex", tex)
-	var e := {"tex": tex, "mat": mat, "color": best, "size": Vector2(img.get_width(), img.get_height()) / 32.0}
-	_sign_cache[name] = e
-	return e
-
-
-func _place_sign(name: String, pos: Vector3, yaw_deg: float, scale: float, flicker := 0.0, light := true) -> void:
-	var e := _sign_tex(name)
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = (e["size"] as Vector2) * scale
-	mi.mesh = q
-	var m := (e["mat"] as ShaderMaterial).duplicate() as ShaderMaterial
-	m.set_shader_parameter("flicker", flicker)
-	m.set_shader_parameter("phase", _rng.randf() * 100.0)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = Vector3(0, yaw_deg, 0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	if light and _lights_budget > 0:
-		_lights_budget -= 1
-		var l := OmniLight3D.new()
-		l.light_color = e["color"]
-		l.omni_range = 4.2 * scale * 0.7 + 1.5
-		l.light_energy = 1.7
-		l.light_volumetric_fog_energy = 1.0
-		l.shadow_enabled = false
-		l.position = pos + Vector3(0, 0, 0) + mi.global_transform.basis.z * 0.0
-		var nrm := Basis(Vector3.UP, deg_to_rad(yaw_deg)) * Vector3(0, 0, 1)
-		l.position = pos + nrm * 0.7
-		add_child(l)
-		renderer.register_local_light(l, 1.7)
-
-
-func _add_signs(b: Dictionary, idx: int) -> void:
-	var c: Vector2 = b["center"]
-	var hf: Vector2 = b["half"]
-	var side: float = b["side"]
-	var facade_x: float = c.x - side * hf.x                         # plan de façade côté rue
-	var yaw := 90.0 if side < 0.0 else -90.0                       # la normale regarde la rue
-	if _rng.randf() < 0.8:
-		var nm := "neon_h_%d" % _rng.randi_range(0, 7)
-		_place_sign(nm, Vector3(facade_x - side * 0.03, GROUND_H + 0.55 + (_sign_tex(nm)["size"] as Vector2).y, c.y + _rng.randf_range(-hf.y * 0.4, hf.y * 0.4)),
-				yaw, 2.0, 0.35 if _rng.randf() < 0.3 else 0.0)
-	if _rng.randf() < 0.8 and int(b["floors"]) >= 5:                 # enseigne en drapeau, perpendiculaire à la façade : face à la caméra
-		var nm2 := "neon_v_%d" % _rng.randi_range(0, 4)
-		var sz := (_sign_tex(nm2)["size"] as Vector2) * 2.0
-		var px := facade_x - side * 0.75
-		var py := _rng.randf_range(3.4, 5.5) + sz.y * 0.5
-		var pz := c.y + _rng.randf_range(-hf.y * 0.5, hf.y * 0.5)
-		_place_sign(nm2, Vector3(px, py, pz), 0.0, 2.0, 0.0)
-		_box(Vector3(facade_x - side * 0.4, py + sz.y * 0.3, pz - 0.02), Vector3(0.8, 0.05, 0.05), _tri_mat("metal_plate", Color(0.5, 0.52, 0.52), 0.5, 0.6))
-
-
-# ---------------------------------------------------------------- mobilier urbain, câbles
-
-func _in_features(x: float, z: float, margin := 0.0) -> bool:
-	if _plaza_e(x, z) < 1.3 + margin:
-		return true
-	for a in ALLEYS:
-		if (x - path_x(z)) * float(a["side"]) > 0.0 and absf(z - float(a["z"])) < ALLEY_HALF + 1.0 + margin:
-			return true
-	return false
-
-
-func _build_street_furniture() -> void:
-	var metal := _tri_mat("metal_plate", Color(0.55, 0.6, 0.6), 0.5, 0.6)
-	var dark := _tri_mat("metal_plate", Color(0.3, 0.34, 0.32), 0.6, 0.4)
-	var bulb := HD2DMaterials.glow(Color("ff9a3a"), 3.5)
-	# lampadaires au sodium, alternés de part et d'autre
-	var z := 14.0
-	var s := 1.0
-	while z < 62.0:
-		var x := path_x(z) + s * (STREET_HALF + 0.55)
-		if not _in_features(x, z, 1.0):
-			var base := Vector3(x, 0.14, z)
-			_box(base + Vector3(0, 1.5, 0), Vector3(0.1, 3.0, 0.1), metal)
-			_box(base + Vector3(-s * 0.35, 3.0, 0), Vector3(0.7, 0.07, 0.07), metal)
-			_box(base + Vector3(-s * 0.7, 2.93, 0), Vector3(0.22, 0.1, 0.22), bulb)
-			if _lights_budget > 0:
-				_lights_budget -= 1
-				var l := OmniLight3D.new()
-				l.light_color = Color("ff9a3c")
-				l.omni_range = 11.0
-				l.light_energy = 4.2
-				l.light_volumetric_fog_energy = 1.6
-				l.shadow_enabled = false
-				l.position = base + Vector3(-s * 0.7, 2.7, 0)
-				add_child(l)
-				renderer.register_local_light(l, 4.2)
-			var cs := CollisionShape3D.new()
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(0.2, 3.0, 0.2)
-			cs.shape = bs
-			cs.position = base + Vector3(0, 1.5, 0)
-			_bodies.add_child(cs)
-		s = -s
-		z += 6.5
-	# amas de déchets / mobilier : groupés par masses contre les façades, jamais au milieu de la rue
-	for ci in 14:
-		var zc := _rng.randf_range(12.0, 60.0)
-		var side := -1.0 if _rng.randf() < 0.5 else 1.0
-		var cx := path_x(zc) + side * (STREET_HALF + SIDEWALK + 0.25)
-		if _in_features(cx, zc, 1.5):
-			continue
-		for k in _rng.randi_range(3, 6):
-			var p := Vector3(cx + side * _rng.randf_range(0.0, 0.6), 0.14, zc + _rng.randf_range(-1.4, 1.4))
-			match _rng.randi_range(0, 4):
-				0:
-					_box(p + Vector3(0, 0.33, 0), Vector3(0.55, 0.66, 1.1), dark)           # benne
-				1:
-					var c := _box(p + Vector3(0, 0.2, 0), Vector3(0.4, 0.4, 0.4), metal)
-					c.rotation.y = _rng.randf() * TAU
-				2:
-					var cm := CylinderMesh.new()
-					cm.top_radius = 0.2
-					cm.bottom_radius = 0.22
-					cm.height = 0.62
-					var mi := MeshInstance3D.new()
-					mi.mesh = cm
-					mi.material_override = dark
-					mi.position = p + Vector3(0, 0.31, 0)
-					add_child(mi)
-				3:
-					var sm := SphereMesh.new()
-					sm.radius = 0.2
-					sm.height = 0.3
-					var bag := MeshInstance3D.new()
-					bag.mesh = sm
-					bag.material_override = _tri_mat("asphalt", Color(0.5, 0.52, 0.5), 0.5, 0.0)
-					bag.position = p + Vector3(0, 0.15, 0)
-					add_child(bag)
-				_:
-					var vend := HD2DMaterials.glow(Color("38e0d0"), 1.6)                       # distributeur : face émissive
-					_box(p + Vector3(0, 0.55, 0), Vector3(0.5, 1.1, 0.6), dark)
-					_box(p + Vector3(-side * 0.26, 0.6, 0), Vector3(0.02, 0.7, 0.45), vend)
-	# bancs et plots sur la place
-	for k in 6:
-		var pc := Vector2(path_x(PLAZA_Z), PLAZA_Z)
-		var a := k * TAU / 6.0 + 0.4
-		var p := pc + Vector2(cos(a) * PLAZA_R.x * 0.78, sin(a) * PLAZA_R.y * 0.78)
-		_box(Vector3(p.x, 0.5, p.y), Vector3(0.9, 0.08, 0.35), dark).rotation.y = a
-		_box(Vector3(p.x, 0.25, p.y), Vector3(0.7, 0.4, 0.2), metal).rotation.y = a
-
-
-func _build_cables() -> void:
-	# câbles tendus en travers de la rue : seulement là où ils passent au-dessus de la hauteur libre (jamais dans le tube de visibilité)
-	var cab := StandardMaterial3D.new()
-	cab.albedo_color = Color(0.04, 0.045, 0.05)
-	cab.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var z := 12.0
-	while z < 62.0:
-		z += _rng.randf_range(4.0, 8.0)
-		var y := _rng.randf_range(7.0, 11.0)
-		var half_w := STREET_HALF + SIDEWALK + 0.6
-		var c := Vector2(path_x(z), z)
-		if _in_features(c.x, c.y, 1.0) or director.clearance(c, Vector2(half_w, 0.3)) < y + 1.0:
-			continue
-		var a := Vector3(c.x - half_w, y, z)
-		var b := Vector3(c.x + half_w, y - _rng.randf_range(0.0, 0.8), z)
-		var prev := a
-		for i in range(1, 9):
-			var t := i / 8.0
-			var p := a.lerp(b, t)
-			p.y -= sin(t * PI) * 0.7                                   # affaissement
-			var seg := p - prev
-			var mi := _box((p + prev) * 0.5, Vector3(0.04, 0.04, seg.length()), cab)
-			mi.look_at_from_position((p + prev) * 0.5, p, Vector3.UP)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			prev = p
-
-
-# ---------------------------------------------------------------- personnage, caméra, atmosphère
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -697,64 +355,6 @@ func _build_atmosphere() -> void:
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_rain)
 	# vapeur : bouches d'aération contre les façades, avec un volume de brume LOCAL (le brouillard global reste léger)
-	var vents: Array[Vector3] = []
-	for a in ALLEYS:
-		var az: float = a["z"]
-		vents.append(Vector3(path_x(az) + float(a["side"]) * 4.4, 0.14, az + 2.3))
-	vents.append(Vector3(path_x(PLAZA_Z) + 4.0, 0.1, PLAZA_Z + 2.0))
-	vents.append(Vector3(path_x(44.0) - 3.9, 0.14, 44.0))
-	vents.append(Vector3(path_x(18.0) + 3.9, 0.14, 18.0))
-	for v in vents:
-		_steam(v)
-
-
-func _steam(pos: Vector3) -> void:
-	var p := GPUParticles3D.new()
-	p.amount = 18
-	p.lifetime = 3.2
-	p.preprocess = 3.2
-	p.visibility_aabb = AABB(Vector3(-3, 0, -3), Vector3(6, 6, 6))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.12
-	pm.direction = Vector3(0, 1, 0)
-	pm.spread = 14.0
-	pm.initial_velocity_min = 0.5
-	pm.initial_velocity_max = 0.9
-	pm.gravity = Vector3(0.05, 0.1, 0)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.3
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	ramp.add_point(0.3, Color(1, 1, 1, 0.4))
-	var rt := GradientTexture1D.new()
-	rt.gradient = ramp
-	pm.color_ramp = rt
-	p.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.4, 0.4)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.vertex_color_use_as_albedo = true
-	qm.albedo_color = Color(0.72, 0.7, 0.66, 0.7)
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	q.material = qm
-	p.draw_pass_1 = q
-	p.position = pos
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(p)
-	var fv := FogVolume.new()
-	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
-	fv.size = Vector3(3.2, 4.0, 3.2)
-	var fm := FogMaterial.new()
-	fm.density = 0.28
-	fm.albedo = Color("d8cfc0")
-	fm.emission = Color(0.1, 0.095, 0.085)                       # sans émission, le volume paraît noir quand la lumière ambiante est faible
-	fv.material = fm
-	fv.position = pos + Vector3(0, 1.4, 0)
-	add_child(fv)
 
 
 func _process(delta: float) -> void:
@@ -854,7 +454,12 @@ func _validate_scene(sc: Dictionary, tag: String, dir_abs: String) -> Dictionary
 	var img := _grab()
 	img.save_png(dir_abs + "/%s_%s.png" % [tag, sc["name"]])
 	var m := HD2DCompositionValidator.image_metrics(img)
-	m["hero_visibility"] = await _hero_visibility()
+	var hv := await _hero_visibility(img)
+	m["hero_visibility"] = hv["visibility"]
+	m["hero_contrast"] = hv["contrast"]
+	m["hero_rgb_contrast"] = hv["rgb_contrast"]
+	m["hero_luma"] = hv["luma"]
+	m["hero_legible"] = hv["legible"]
 	var pm := _path_metrics(img)
 	m.merge(pm)
 	# stabilité temporelle : scène immobile, pluie coupée (la pluie bouge par nature)
@@ -879,7 +484,10 @@ func _count_marker(img: Image, center: Vector2i) -> int:
 	return count
 
 
-func _hero_visibility() -> float:
+## Visibilité géométrique (part du personnage non masquée) ET lisibilité perceptive : un personnage non masqué mais noyé dans l'obscurité
+## ou dans la même luminance que son fond ne compte pas comme pleinement visible. legible = visibilité x min(1, contraste / 0.05),
+## contraste = |luminance du personnage - luminance de l'anneau de fond| (valeurs d'image 0..1) ; `img` : capture normale de la scène.
+func _hero_visibility(img: Image) -> Dictionary:
 	var sprite := player.get_node("Sprite") as Node3D
 	sprite.visible = false
 	var marker := MeshInstance3D.new()
@@ -896,14 +504,63 @@ func _hero_visibility() -> float:
 	marker.position = Vector3(0, 0.55, 0)
 	player.add_child(marker)
 	var center := Vector2i(cam.unproject_position(player.global_position + Vector3(0, 0.55, 0)))
+	marker.visible = false
+	await _frames(3)
+	var bg := _grab()
+	marker.visible = true
 	await _frames(4)
 	var visible_px := _count_marker(_grab(), center)
 	mat.no_depth_test = true
 	await _frames(4)
-	var total_px := _count_marker(_grab(), center)
+	var gm := _grab()
+	var total_px := _count_marker(gm, center)
 	marker.queue_free()
 	sprite.visible = true
-	return minf(float(visible_px) / maxf(total_px, 1.0), 1.0)
+	var vis := minf(float(visible_px) / maxf(total_px, 1.0), 1.0)
+	# pixels réels du personnage = différence entre la capture avec lui (`img`) et la capture sans lui (`bg`, prise sprite caché, sans marqueur)
+	var w := gm.get_width()
+	var h := gm.get_height()
+	var x0 := maxi(center.x - 90, 8)
+	var x1 := mini(center.x + 90, w - 8)
+	var y0 := maxi(center.y - 110, 8)
+	var y1 := mini(center.y + 110, h - 8)
+	var mask := {}
+	for y in range(y0, y1):
+		for x in range(x0, x1):
+			var d1 := img.get_pixel(x, y)
+			var d2 := bg.get_pixel(x, y)
+			if absf(d1.r - d2.r) + absf(d1.g - d2.g) + absf(d1.b - d2.b) > 0.25:
+				mask[Vector2i(x, y)] = true
+	var lh := 0.0
+	var nh := 0
+	var lr := 0.0
+	var nr := 0
+	var ch := Vector3.ZERO
+	var cr := Vector3.ZERO
+	var ring := {}
+	for k in mask:
+		var mp: Vector2i = k
+		var pc := img.get_pixelv(mp)
+		lh += pc.get_luminance()
+		ch += Vector3(pc.r, pc.g, pc.b)
+		nh += 1
+		for dx in range(-7, 8, 7):
+			for dy in range(-7, 8, 7):
+				var n := Vector2i(mp.x + dx, mp.y + dy)
+				if not mask.has(n) and not ring.has(n) and n.x >= 0 and n.y >= 0 and n.x < w and n.y < h:
+					ring[n] = true
+	for k in ring:
+		var pr := bg.get_pixelv(k)
+		lr += pr.get_luminance()
+		cr += Vector3(pr.r, pr.g, pr.b)
+		nr += 1
+	var l_h := lh / maxf(nh, 1.0)
+	var l_r := lr / maxf(nr, 1.0)
+	var contrast := absf(l_h - l_r)
+	var rgb_dist := (ch / maxf(nh, 1.0)).distance_to(cr / maxf(nr, 1.0)) / sqrt(3.0)      # distance couleur moyenne personnage / fond, 0..1
+	# le personnage est une silhouette saturée : la lisibilité retient le meilleur des deux contrastes (luminance 0,05 ; couleur 0,10)
+	var leg := minf(maxf(contrast / 0.05, rgb_dist / 0.10), 1.0)
+	return {"visibility": vis, "contrast": contrast, "rgb_contrast": rgb_dist, "luma": l_h, "legible": vis * leg}
 
 
 func _path_metrics(img: Image) -> Dictionary:
@@ -1004,6 +661,134 @@ func _scene_metrics() -> Dictionary:
 		sd += pow(float(v) - mean_h, 2.0)
 	sd = sqrt(sd / maxi(heights.size(), 1))
 	var skip := func(x: float, z: float) -> bool: return _kind_at(x, z) == 0 or _kind_at(x, z) == 1
-	return {"buildings": _buildings.size(), "clark_evans": HD2DCompositionValidator.clark_evans(pts, region.get_area()), "mass_coherence": HD2DCompositionValidator.moran(pts, heights),
+	var urban := _urban_metrics()
+	return {"urban": urban, "buildings": _buildings.size(), "clark_evans": HD2DCompositionValidator.clark_evans(pts, region.get_area()), "mass_coherence": HD2DCompositionValidator.moran(pts, heights),
 			"open_ratio": HD2DCompositionValidator.open_ratio(rects, region, skip, 1.0), "height_mean": mean_h, "height_sd": sd,
 			"occlusion_rate": director.occlusion_rate(_boxes, 0.15)}
+
+
+# ---------------------------------------------------------------- cartes du sol (marquages, usure, rétention d'eau)
+
+const MARK_PX := 16
+const WET_PX := 4
+
+
+func _set_default_maps() -> void:
+	var m := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	m.set_pixel(0, 0, Color(0, 0, 0, 0))
+	_ground_mat.set_shader_parameter("mark_map", ImageTexture.create_from_image(m))
+	var w := Image.create(1, 1, false, Image.FORMAT_R8)
+	w.set_pixel(0, 0, Color(0.1, 0, 0))
+	_ground_mat.set_shader_parameter("wet_map", ImageTexture.create_from_image(w))
+
+
+func _blob(img: Image, ppu: int, x: float, z: float, r: float, col: Color, strength: float, additive: bool) -> void:
+	var x0 := maxi(int((x - r) * ppu), 0)
+	var x1 := mini(int((x + r) * ppu), img.get_width() - 1)
+	var y0 := maxi(int((z - r) * ppu), 0)
+	var y1 := mini(int((z + r) * ppu), img.get_height() - 1)
+	for iy in range(y0, y1 + 1):
+		for ix in range(x0, x1 + 1):
+			var d := Vector2((ix + 0.5) / ppu - x, (iy + 0.5) / ppu - z).length() / r
+			if d >= 1.0:
+				continue
+			var k := (1.0 - d * d) * strength
+			var c := img.get_pixel(ix, iy)
+			if additive:
+				img.set_pixel(ix, iy, Color(clampf(c.r + k, 0.0, 1.0), 0, 0))
+			else:
+				# peinture : le pixel garde la couleur dominante et cumule la couverture
+				var a := clampf(maxf(c.a, k), 0.0, 1.0)
+				img.set_pixel(ix, iy, Color(col.r, col.g, col.b, a))
+
+
+func _paint_maps() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 31 + 7
+	var wet := Image.create(W * WET_PX, D * WET_PX, false, Image.FORMAT_R8)
+	wet.fill(Color(0.1, 0, 0))
+	var mark := Image.create(W * MARK_PX, D * MARK_PX, false, Image.FORMAT_RGBA8)
+	mark.fill(Color(0, 0, 0, 0))
+	# caniveaux : l'eau suit la bordure de chaussée ; cuvette de la place
+	var z := 2.0
+	while z < D - 2.0:
+		for s in [-1.0, 1.0]:
+			_blob(wet, WET_PX, path_x(z) + float(s) * (STREET_HALF - 0.45), z, 1.1, Color.WHITE, 0.55, true)
+		z += 0.8
+	var pc := Vector2(path_x(PLAZA_Z), PLAZA_Z)
+	for ix in range(-4, 5):
+		for iz in range(-3, 4):
+			var q := pc + Vector2(ix * 1.8, iz * 1.4)
+			if plaza_e(q.x, q.y) < 0.8:
+				_blob(wet, WET_PX, q.x, q.y, 1.6, Color.WHITE, 0.28, true)
+	for a in gen.anchors.of_kind(&"drain"):
+		_blob(wet, WET_PX, a.pos.x, a.pos.z, 1.7, Color.WHITE, 0.7, true)
+	# salissures au pied des murs, taches d'huile et pièces de béton réparé
+	for a in gen.anchors.of_kind(&"wall_base"):
+		if rng.randf() < 0.5:
+			var p: Vector3 = a.pos + a.normal * rng.randf_range(0.2, 0.7)
+			_blob(mark, MARK_PX, p.x, p.z, rng.randf_range(0.5, 1.1), Color(0.05, 0.05, 0.055), rng.randf_range(0.3, 0.6), false)
+			_blob(wet, WET_PX, p.x, p.z, 1.0, Color.WHITE, 0.2, true)
+	for k in 70:
+		var zz := rng.randf_range(8.0, 64.0)
+		var xx := path_x(zz) + rng.randf_range(-STREET_HALF, STREET_HALF)
+		if rng.randf() < 0.6:
+			_blob(mark, MARK_PX, xx, zz, rng.randf_range(0.25, 0.8), Color(0.03, 0.03, 0.04), rng.randf_range(0.35, 0.7), false)       # huile / pneus
+		else:
+			_blob(mark, MARK_PX, xx, zz, rng.randf_range(0.3, 0.6), Color(0.3, 0.3, 0.3), rng.randf_range(0.4, 0.8), false)                # réparation
+	# passages piétons (deux) : bandes blanches usées
+	for zc in [47.0, 28.0]:
+		for k in range(-4, 5):
+			var xx2 := path_x(zc) + k * 0.62
+			for iy in range(int((zc - 0.8) * MARK_PX), int((zc + 0.8) * MARK_PX)):
+				for ix in range(int((xx2 - 0.2) * MARK_PX), int((xx2 + 0.2) * MARK_PX)):
+					if ix >= 0 and iy >= 0 and ix < mark.get_width() and iy < mark.get_height() and rng.randf() < 0.82:
+						mark.set_pixel(ix, iy, Color(0.62, 0.62, 0.58, 0.85))
+	# plaques d'égout
+	for a in gen.anchors.of_kind(&"drain"):
+		if a.has_tag(&"plaza"):
+			_blob(mark, MARK_PX, a.pos.x, a.pos.z, 0.45, Color(0.07, 0.07, 0.08), 1.0, false)
+	_ground_mat.set_shader_parameter("mark_map", ImageTexture.create_from_image(mark))
+	_ground_mat.set_shader_parameter("wet_map", ImageTexture.create_from_image(wet))
+
+
+# ---------------------------------------------------------------- métriques urbaines (itération 7)
+
+func _urban_metrics() -> Dictionary:
+	var ad := HD2DUrbanMetrics.architectural_diversity(gen.buildings)
+	var rep := HD2DUrbanMetrics.repetition(gen.buildings, gen.placements)
+	var hd := HD2DUrbanMetrics.human_height_density(gen.placements, director.nav)
+	var fd := HD2DUrbanMetrics.functional_diversity(gen.placements)
+	var sem := HD2DUrbanMetrics.semantic_coherence(gen.verify_result)
+	var nvol := 0
+	for b in gen.buildings:
+		nvol += (b["volumes"] as Array).size()
+	var sr := HD2DUrbanMetrics.scale_richness(nvol, gen.placements)
+	# plans de profondeur : éléments (volumes et modules) visibles depuis plusieurs positions de référence
+	var scores: Array[float] = []
+	var counts: Dictionary = {"foreground": 0, "main": 0, "background": 0}
+	for zr in [57.0, 44.0, 34.0, 22.0]:
+		var hero := Vector2(path_x(zr), zr)
+		var pts := PackedVector2Array()
+		for b in gen.buildings:
+			var c: Vector2 = b["center"]
+			if bool(director.screen_coords(c, hero)["in_frame"]):
+				pts.append(c)
+		for pl in gen.placements:
+			var p: Vector3 = pl["pos"]
+			if bool(director.screen_coords(Vector2(p.x, p.z), hero)["in_frame"]):
+				pts.append(Vector2(p.x, p.z))
+		var dd := HD2DUrbanMetrics.depth_distribution(pts, func(q: Vector2) -> StringName: return director.depth_plane(q, hero))
+		scores.append(float(dd["score"]))
+		for k in counts:
+			counts[k] = int(counts[k]) + int((dd["counts"] as Dictionary)[k])
+	var depth_score := 0.0
+	for v in scores:
+		depth_score += v
+	depth_score /= maxf(scores.size(), 1)
+	var m := {"arch_diversity": ad["score"], "repetition": rep["score"], "human_density": hd["score"], "depth_balance": depth_score,
+			"semantic_coherence": sem, "functional_diversity": fd["score"], "scale_richness": sr["score"],
+			"detail": {"architecture": ad, "repetition": rep, "human": hd, "functional": fd, "scales": sr, "depth_counts": counts,
+					"semantic_violations": (gen.verify_result["violations"] as Array).slice(0, 8), "stats": gen.stats}}
+	m["judge"] = HD2DUrbanMetrics.judge(m)
+	return m

@@ -1,0 +1,45 @@
+{
+ "seeds": [
+  7,
+  21,
+  42
+ ],
+ "with": {
+  "hero_visibility": 1.0,
+  "path_visible": 1.0,
+  "path_contrast": 0.0237117707321886,
+  "density": 0.023278513482487367,
+  "busy_blocks": 0.09913793103448275,
+  "local_contrast": 0.0659567784139327,
+  "palette_coherence": 0.9795462685295798,
+  "overexposed": 0.0008245884773662546,
+  "flicker": 0.10428786799620124,
+  "gpu_ms": 2.054820001125336,
+  "occlusion_rate": 0.006329113924050633,
+  "mass_coherence": 0.0937031671841247,
+  "clark_evans": 1.7241133513973068,
+  "open_ratio": 0.5185509786736779,
+  "buildings": 35.666666666666664,
+  "height_mean": 8.63145049661895,
+  "height_sd": 5.807494264965928
+ },
+ "without": {
+  "hero_visibility": 0.4333162393162393,
+  "path_visible": 0.5380952380952381,
+  "path_contrast": 0.019607980919388653,
+  "density": 0.021862028627969557,
+  "busy_blocks": 0.1323275862068966,
+  "local_contrast": 0.07945727742014676,
+  "palette_coherence": 0.971540557684996,
+  "overexposed": 0.00844547325102881,
+  "flicker": 0.04993411680911678,
+  "gpu_ms": 2.0441358341773355,
+  "occlusion_rate": 0.39451476793248963,
+  "mass_coherence": -0.09692859520707593,
+  "clark_evans": 1.5511751794907067,
+  "open_ratio": 0.4385042360502483,
+  "buildings": 39.333333333333336,
+  "height_mean": 12.095370370370366,
+  "height_sd": 3.0679488748754467
+ }
+}

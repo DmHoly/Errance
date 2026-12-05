@@ -18,6 +18,8 @@ var tube_margin := 1.7                      ## demi-largeur du tube de visibilit
 var tube_growth := 0.05                     ## élargissement du tube par unité de distance horizontale (perspective)
 var vertical_margin := 0.6                  ## marge sous le rayon : un volume doit rester sous cette hauteur
 var seed := 1
+var fov_deg := 26.0                          ## champ vertical de la caméra (pour estimer la largeur visible à une profondeur donnée)
+var aspect := 16.0 / 9.0
 var enabled := true                          ## faux : aucune contrainte de visibilité ni de rythme (comparaison « sans directeur »)
 
 var nav := PackedVector2Array()             ## points navigables échantillonnés (x, z)
@@ -40,6 +42,7 @@ func configure_camera(profile: HD2DCameraProfile, zoom := 1.0) -> void:
 	pitch_deg = profile.pitch_deg
 	yaw_deg = profile.yaw_deg
 	distance = profile.distance / maxf(zoom, 0.01)
+	fov_deg = profile.fov
 
 
 ## Direction horizontale (unitaire) du personnage vers la caméra.
@@ -118,3 +121,74 @@ func occlusion_rate(boxes: Array, terrain_y := 0.0) -> float:
 				blocked += 1
 				break
 	return float(blocked) / nav.size()
+
+
+# ---------------------------------------------------------------- plans de profondeur, cadrage, point focal
+
+## Coordonnées « écran » d'un volume vu d'un personnage placé en `hero` : t = profondeur relative (>0 : entre le personnage et la caméra, <0 :
+## derrière lui), u = écart latéral à l'axe de visée, visible = demi-largeur visible à cette profondeur.
+func screen_coords(center: Vector2, hero: Vector2) -> Dictionary:
+	var dir := toward_camera()
+	var rel := center - hero
+	var dh := horizontal_distance()
+	var t := rel.dot(dir) / dh
+	var u := rel.x * dir.y - rel.y * dir.x
+	var dist_cam := distance * (1.0 - t)
+	var visible := tan(deg_to_rad(fov_deg * 0.5)) * aspect * maxf(dist_cam, 1.0)
+	return {"t": t, "u": u, "visible": visible, "in_frame": absf(u) < visible * 0.97 and t < 0.92}
+
+
+## Plan de profondeur : "foreground" (près de la caméra), "main" (autour du personnage), "background".
+func depth_plane(center: Vector2, hero: Vector2) -> StringName:
+	var t: float = screen_coords(center, hero)["t"]
+	if t > 0.32:
+		return &"foreground"
+	if t < -0.28:
+		return &"background"
+	return &"main"
+
+
+## Distribue des RÔLES à des emprises (Array de Rect2) selon plusieurs positions de référence du personnage :
+##   "frame"  : volume de premier plan sur les bords de l'écran (cadrage) ; au plus 2 par position (un à gauche, un à droite)
+##   "focal"  : volume d'arrière-plan proche du centre de l'écran (point focal) ; un par position
+## Les autres emprises reçoivent leur plan de profondeur. Un rect porte le rôle de plus haute priorité obtenu sur l'ensemble des positions.
+func assign_roles(rects: Array, hero_refs: Array) -> Array:
+	var roles: Array = []
+	roles.resize(rects.size())
+	for i in rects.size():
+		roles[i] = String(depth_plane((rects[i] as Rect2).get_center(), hero_refs[0] if not hero_refs.is_empty() else Vector2.ZERO))
+	for h in hero_refs:
+		var best_left := -1
+		var best_right := -1
+		var score_left := -INF
+		var score_right := -INF
+		var best_focal := -1
+		var focal_score := INF
+		for i in rects.size():
+			var c: Vector2 = (rects[i] as Rect2).get_center()
+			var sc := screen_coords(c, h)
+			if not sc["in_frame"]:
+				continue
+			var t: float = sc["t"]
+			var u: float = sc["u"]
+			var vis: float = sc["visible"]
+			if t > 0.1 and t < 0.6 and absf(u) > vis * 0.45:                   # bord d'écran, plan proche : candidat de cadrage
+				var s := absf(u) - 3.0 * absf(t - 0.3) * vis * 0.2
+				if u < 0.0 and s > score_left:
+					score_left = s
+					best_left = i
+				elif u > 0.0 and s > score_right:
+					score_right = s
+					best_right = i
+			if t < -0.25 and t > -1.0 and absf(u) < vis * 0.3:                 # fond, proche du centre : candidat focal
+				var f := absf(u) + absf(t + 0.55) * 8.0
+				if f < focal_score:
+					focal_score = f
+					best_focal = i
+		if best_left >= 0:
+			roles[best_left] = "frame"
+		if best_right >= 0 and roles[best_right] != "frame":
+			roles[best_right] = "frame"
+		if best_focal >= 0 and roles[best_focal] != "frame":
+			roles[best_focal] = "focal"
+	return roles

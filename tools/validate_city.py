@@ -31,6 +31,9 @@ THRESH = {"hero_visibility": (0.90, None), "path_visible": (0.80, None), "path_c
           "open_ratio": (0.12, 0.55), "palette_coherence": (0.60, None), "overexposed": (None, 0.04), "flicker": (None, 0.5), "gpu_ms": (None, 8.0)}
 
 
+EXTRA: list[str] = []
+
+
 def run(seed: int, director: bool) -> dict:
     tag = f"seed{seed}_{'dir' if director else 'nodir'}"
     out = VAL / f"{tag}.json"
@@ -38,6 +41,7 @@ def run(seed: int, director: bool) -> dict:
     args = [GODOT, "--path", str(ROOT), "--rendering-driver", "vulkan", "--resolution", "1920x1080", "--", "--validate", f"--seed={seed}"]
     if not director:
         args.append("--nodirector")
+    args += EXTRA
     log = subprocess.run(args, capture_output=True, text=True, timeout=900)
     if not out.exists():
         raise SystemExit(f"échec {tag}:\n{log.stdout[-1500:]}\n{log.stderr[-800:]}")
@@ -68,7 +72,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs="+", default=[7, 21, 42])
     ap.add_argument("--save-reference", action="store_true")
+    ap.add_argument("--extra", nargs="*", default=[], help="arguments passés au jeu, ex. --camera=34,30,24,26 --mass=district")
+    ap.add_argument("--tag", default="", help="suffixe du fichier de résultats data/validation/<tag>.json")
     a = ap.parse_args()
+    EXTRA.extend(a.extra)
     VAL.mkdir(parents=True, exist_ok=True)
     runs = {True: [], False: []}
     for s in a.seeds:
