@@ -8,6 +8,14 @@
    "generator_version": "0.1.0",
    "seed": 42
   },
+  "mesh/bench": {
+   "config": {},
+   "files": {
+    "assets/meshes/bench.glb": "35165605be5aef63"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "mesh/crate": {
    "config": {},
    "files": {
@@ -151,6 +159,22 @@
    "generator_version": "0.1.0",
    "seed": 65
   },
+  "mesh/signpost": {
+   "config": {},
+   "files": {
+    "assets/meshes/signpost.glb": "f03cc9bf37cb3ab3"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
+  "mesh/table": {
+   "config": {},
+   "files": {
+    "assets/meshes/table.glb": "4c24f4a1b0ecd48f"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "mesh/tree_0": {
    "config": {
     "height": 3.2
@@ -191,6 +215,22 @@
    "generator_version": "0.1.0",
    "seed": 45
   },
+  "mesh/well": {
+   "config": {},
+   "files": {
+    "assets/meshes/well.glb": "0ce4d368f12aaf3f"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
+  "mesh/woodpile": {
+   "config": {},
+   "files": {
+    "assets/meshes/woodpile.glb": "e31b6a852400445b"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "sprite/tufts": {
    "config": {
     "cell": 16,
@@ -204,12 +244,20 @@
   },
   "sprite/vegetation": {
    "config": {
-    "count": 19
+    "count": 31
    },
    "files": {
+    "assets/sprites/veg/berry_0.png": "13b4c0c8e12aa0dd",
+    "assets/sprites/veg/birch_0.png": "f097f50b7ff1d88f",
+    "assets/sprites/veg/birch_1.png": "dbfd3a6bb86bd357",
+    "assets/sprites/veg/birch_2.png": "e6bd18e4ea5ccac9",
     "assets/sprites/veg/bush_0.png": "8b6ee559f248fb37",
     "assets/sprites/veg/bush_1.png": "405358ba027d25d0",
     "assets/sprites/veg/bush_2.png": "112a32c5e7ce7eca",
+    "assets/sprites/veg/crops_0.png": "ae8f31186fbb2e6b",
+    "assets/sprites/veg/crops_1.png": "69310892be881492",
+    "assets/sprites/veg/dead_0.png": "60bac1de401f6947",
+    "assets/sprites/veg/dead_1.png": "7d9f562551af8a79",
     "assets/sprites/veg/fern_0.png": "1242e0fc2b167ecf",
     "assets/sprites/veg/fern_1.png": "1a9239a08d2ba1b6",
     "assets/sprites/veg/flower_0.png": "42bd7121db8e316c",
@@ -217,15 +265,19 @@
     "assets/sprites/veg/flower_2.png": "3550d0a2c377a0b8",
     "assets/sprites/veg/flower_3.png": "e0b51727303c8dce",
     "assets/sprites/veg/mushroom_0.png": "6bce6a52d411fd3e",
-    "assets/sprites/veg/pine_0.png": "621f60061201bd5f",
-    "assets/sprites/veg/pine_1.png": "0700ebb910ec206c",
-    "assets/sprites/veg/pine_2.png": "7def77d3fc0f65ca",
+    "assets/sprites/veg/oak_0.png": "b73039da6c3b7a04",
+    "assets/sprites/veg/oak_1.png": "849fd7fdfbceb2a6",
+    "assets/sprites/veg/oak_2.png": "20db49bf491f03f6",
+    "assets/sprites/veg/oak_3.png": "9f09dda9136c58bf",
+    "assets/sprites/veg/reeds_0.png": "feb488bff8b801e1",
+    "assets/sprites/veg/reeds_1.png": "6982c4796b281f94",
+    "assets/sprites/veg/spruce_0.png": "08f9ce431a1e9442",
+    "assets/sprites/veg/spruce_1.png": "ee9130599aef9996",
+    "assets/sprites/veg/spruce_2.png": "3673335107cc94de",
+    "assets/sprites/veg/stump_0.png": "8a84a2ea1eec3f16",
     "assets/sprites/veg/tall_0.png": "6b903dabb9c0ea61",
     "assets/sprites/veg/tall_1.png": "feef4588da688f67",
-    "assets/sprites/veg/tree_0.png": "8c793111f66d840d",
-    "assets/sprites/veg/tree_1.png": "75a36b7578be4cac",
-    "assets/sprites/veg/tree_2.png": "a13933599abcdde4",
-    "assets/sprites/veg/tree_3.png": "56093765e9727491"
+    "assets/sprites/veg/willow_0.png": "34fd44adff9c8a0a"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -277,11 +329,11 @@
     "size": 32
    },
    "files": {
-    "assets/textures/cobble/albedo.png": "1e6eae83df7719b1",
-    "assets/textures/cobble/height.png": "3f9d1b2114b6a3cf",
+    "assets/textures/cobble/albedo.png": "5730ed2f9b4d9ee3",
+    "assets/textures/cobble/height.png": "feb32f92a6dd5dd9",
     "assets/textures/cobble/material.json": "cf29422dc5984f9c",
-    "assets/textures/cobble/normal.png": "9876e5f83b7104bd",
-    "assets/textures/cobble/roughness.png": "54d30529de6546d2"
+    "assets/textures/cobble/normal.png": "c265e1b62e710002",
+    "assets/textures/cobble/roughness.png": "605921f4e08e81bb"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -321,11 +373,11 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass/albedo.png": "b5ce9f4c40c7bc8f",
-    "assets/textures/grass/height.png": "77164dbdbb2b74b3",
+    "assets/textures/grass/albedo.png": "1e3e79ed8b1ecc91",
+    "assets/textures/grass/height.png": "1f5ceb8a403ee602",
     "assets/textures/grass/material.json": "8db1f2414b9eff30",
-    "assets/textures/grass/normal.png": "ee248c1a7bf10227",
-    "assets/textures/grass/roughness.png": "0cb317ad66d0dea9"
+    "assets/textures/grass/normal.png": "05b13dbd628e1d5d",
+    "assets/textures/grass/roughness.png": "719e9d811f7395c3"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -335,11 +387,11 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass_dry/albedo.png": "d2cb31c15a62c90a",
-    "assets/textures/grass_dry/height.png": "26e8a8544a7da4d6",
+    "assets/textures/grass_dry/albedo.png": "43a1f802e029c021",
+    "assets/textures/grass_dry/height.png": "7e4e88fafbb589dd",
     "assets/textures/grass_dry/material.json": "a01b009afd5e4ef2",
-    "assets/textures/grass_dry/normal.png": "a85990778df54345",
-    "assets/textures/grass_dry/roughness.png": "0cb317ad66d0dea9"
+    "assets/textures/grass_dry/normal.png": "3b665a28b6cdf92b",
+    "assets/textures/grass_dry/roughness.png": "719e9d811f7395c3"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -349,11 +401,11 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass_flowers/albedo.png": "cdeb2e08bcc151c9",
-    "assets/textures/grass_flowers/height.png": "17c2bd071b7862c9",
+    "assets/textures/grass_flowers/albedo.png": "d3cfa752f6d53430",
+    "assets/textures/grass_flowers/height.png": "bfdd85626bba1d0d",
     "assets/textures/grass_flowers/material.json": "775bfafba497030c",
-    "assets/textures/grass_flowers/normal.png": "9cd960b314478bb2",
-    "assets/textures/grass_flowers/roughness.png": "0cb317ad66d0dea9"
+    "assets/textures/grass_flowers/normal.png": "99f475ef1d2d4b50",
+    "assets/textures/grass_flowers/roughness.png": "719e9d811f7395c3"
    },
    "generator_version": "0.1.0",
    "seed": 42

@@ -27,6 +27,10 @@ func setup(tex: Texture2D, columns: int, rows: int) -> void:
 	alpha_scissor_threshold = 0.5
 	shaded = true
 	double_sided = true
+	var mat := ShaderMaterial.new()                 # matériau dédié : éclairage de sprite, plancher d'ambiance, liseré
+	mat.shader = load("res://addons/hd2d/shaders/hd2d_sprite.gdshader")
+	mat.set_shader_parameter("albedo_tex", tex)
+	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if real_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if blob_shadow and _shadow == null:
 		_shadow = _make_blob()

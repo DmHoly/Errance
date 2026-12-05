@@ -19,12 +19,29 @@ def main(argv: list[str] | None = None) -> int:
     bld = sub.add_parser("build", help="tout régénérer depuis une configuration JSON")
     bld.add_argument("--config", default=None)
     bld.add_argument("--seed", type=int, default=42)
+    prc = sub.add_parser("process", help="traiter des sprites existants")
+    prc.add_argument("what", choices=["soften-outline", "recolor"])
+    prc.add_argument("src")
+    prc.add_argument("dst")
+    prc.add_argument("--cell", type=int, default=32)
+    prc.add_argument("--hue-from", type=float, nargs=2, default=[150, 205])
+    prc.add_argument("--hue-to", type=float, default=2.0)
+    prc.add_argument("--sat", type=float, default=1.0)
+    prc.add_argument("--val", type=float, default=1.0)
     val = sub.add_parser("validate", help="valider les assets (taille, alpha, cohérence du manifeste)")
     val.add_argument("path", nargs="?", default="assets")
     args = ap.parse_args(argv)
 
     if args.cmd == "generate":
         return _generate(args.kind, args.type, args.seed, args.size)
+    if args.cmd == "process":
+        from pathlib import Path
+        from .sprites.outline import recolor, soften_outline
+        if args.what == "soften-outline":
+            print("pixels modifiés :", soften_outline(Path(args.src), Path(args.dst), args.cell))
+        else:
+            print("pixels recolorés :", recolor(Path(args.src), Path(args.dst), tuple(args.hue_from), args.hue_to, args.sat, args.val))
+        return 0
     if args.cmd == "build":
         seed = args.seed
         if args.config:

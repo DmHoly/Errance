@@ -278,10 +278,96 @@ def lantern_post(seed: int = 1, name: str = "lantern") -> Path:
     return _export(name, {"wood": post.mesh(), "glow": glow.mesh()}, seed, {})
 
 
+def well(seed: int = 1, name: str = "well") -> Path:
+    """Puits : margelle octogonale de pierre, deux poteaux, traverse, petit toit à deux pans et seau."""
+    base, wood, roof = MeshBuilder(), MeshBuilder(), MeshBuilder()
+    for k in range(8):
+        a = k * np.pi / 4
+        seg = MeshBuilder()
+        _box(seg, (-.26, 0, .42), (.26, .62, .7), 1.0)
+        _extend(base, seg, a, (0, 0, 0))
+    _box(base, (-.45, 0, -.45), (.45, .08, .45), 1.0)
+    for sx in (-1, 1):
+        _box(wood, (sx * .62 - .06, .5, -.06), (sx * .62 + .06, 1.85, .06), 1.0)
+    _box(wood, (-.7, 1.45, -.05), (.7, 1.55, .05), 1.0)
+    _box(wood, (-.05, 1.3, -.05), (.05, 1.46, .05), 1.0)
+    _box(wood, (-.13, .96, -.13), (.13, 1.3, .13), 1.0)                              # seau
+    hw_, over, rh = .86, .22, .42
+    for sz in (1, -1):
+        a_, b_ = (-hw_, 1.82, sz * over * 2.6), (hw_, 1.82, sz * over * 2.6)
+        c_, d_ = (hw_, 1.82 + rh, 0), (-hw_, 1.82 + rh, 0)
+        n = np.cross(np.subtract(b_, a_), np.subtract(d_, a_))
+        n = n if n[1] > 0 else -n
+        _slab(roof, [a_, b_, c_, d_], n / np.linalg.norm(n), .07, [(0, 1), (1.7, 1), (1.7, .6), (0, .6)])
+    return _export(name, {"base": base.mesh(), "wood": wood.mesh(), "roof": roof.mesh()}, seed, {})
+
+
+def woodpile(seed: int = 1, name: str = "woodpile") -> Path:
+    """Réserve de bois : bûches empilées 4-3-2, abri à un pan."""
+    g = rng(seed, "woodpile")
+    logs = []
+    for row, count in enumerate((4, 3, 2)):
+        for i in range(count):
+            c = trimesh.creation.cylinder(radius=.13, height=1.1, sections=7)
+            v = c.vertices @ np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]]).T            # axe vers X
+            v = v + [0, .14 + row * .23, (i - (count - 1) / 2) * .27 + g.uniform(-.015, .015)]
+            logs.append(trimesh.Trimesh(v, c.faces, process=False))
+    wood, roof = MeshBuilder(), MeshBuilder()
+    for sz in (-.55, .55):
+        _box(wood, (-.62, 0, sz - .04), (-.54, 1.05, sz + .04), 1.0)
+        _box(wood, (.54, 0, sz - .04), (.62, 1.05, sz + .04), 1.0)
+    a_, b_, c_, d_ = (-.78, 1.02, .66), (.78, 1.02, .66), (.78, 1.3, -.66), (-.78, 1.3, -.66)
+    n = np.cross(np.subtract(b_, a_), np.subtract(d_, a_))
+    n = n if n[1] > 0 else -n
+    _slab(roof, [a_, b_, c_, d_], n / np.linalg.norm(n), .06, [(0, 1), (1.6, 1), (1.6, 0), (0, 0)])
+    m = trimesh.util.concatenate(logs)
+    if m.volume < 0:
+        m.invert()
+    return _export(name, {"logs": _flat(m), "wood": wood.mesh(), "roof": roof.mesh()}, seed, {})
+
+
+def bench(seed: int = 1, name: str = "bench") -> Path:
+    wood = MeshBuilder()
+    _box(wood, (-.7, .38, -.2), (.7, .45, .2), 1.0)
+    for sx in (-.6, .52):
+        _box(wood, (sx, 0, -.16), (sx + .08, .38, .16), 1.0)
+    _box(wood, (-.7, .62, -.22), (.7, .74, -.17), 1.0)
+    _box(wood, (-.7, .45, -.22), (.7, .62, -.19), 1.0)
+    return _export(name, {"wood": wood.mesh()}, seed, {})
+
+
+def table_set(seed: int = 1, name: str = "table") -> Path:
+    wood = MeshBuilder()
+    top = trimesh.creation.cylinder(radius=.5, height=.07, sections=10)
+    tv = top.vertices @ np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]).T + [0, .72, 0]
+    parts = [trimesh.Trimesh(tv, top.faces, process=False)]
+    _box(wood, (-.05, 0, -.05), (.05, .72, .05), 1.0)
+    for ang, d in ((0.4, .85), (2.5, .85), (4.4, .85)):
+        c = trimesh.creation.cylinder(radius=.17, height=.4, sections=8)
+        v = c.vertices @ np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]).T + [np.cos(ang) * d, .2, np.sin(ang) * d]
+        parts.append(trimesh.Trimesh(v, c.faces, process=False))
+    m = trimesh.util.concatenate(parts)
+    if m.volume < 0:
+        m.invert()
+    return _export(name, {"wood": wood.mesh(), "top": _flat(m)}, seed, {})
+
+
+def signpost(seed: int = 1, name: str = "signpost") -> Path:
+    wood = MeshBuilder()
+    _box(wood, (-.05, 0, -.05), (.05, 1.5, .05), 1.0)
+    for y, sx in ((1.28, 1), (1.02, -1)):
+        _box(wood, (min(0, sx * .62), y, -.09), (max(0, sx * .62), y + .2, -.05), 1.0)
+        tip = MeshBuilder()
+        tip.tri([(sx * .62, y, -.09), (sx * .62, y + .2, -.09), (sx * .78, y + .1, -.09)], [(0, 0), (0, 1), (1, .5)], np.array([0, 0, -1]))
+        tip.tri([(sx * .62, y, -.05), (sx * .62, y + .2, -.05), (sx * .78, y + .1, -.05)], [(0, 0), (0, 1), (1, .5)], np.array([0, 0, 1]))
+        _extend(wood, tip, 0.0, (0, 0, 0))
+    return _export(name, {"wood": wood.mesh()}, seed, {})
+
+
 def build_all(seed: int = 42) -> list[Path]:
     out = [house(seed + 1, 4.4, 3.0, 2.4, 1.6, "house_a"), house(seed + 2, 3.4, 3.0, 2.2, 1.4, "house_b"), house(seed + 3, 5.4, 3.4, 2.6, 1.8, "house_c")]
     out += [tree(seed + i, 3.2 + .4 * (i % 3), f"tree_{i}") for i in range(4)]
     out += [pine(seed + 10 + i, 4.2 + .5 * i, f"pine_{i}") for i in range(3)]
     out += [rock(seed + 20 + i, .8 + .35 * i, f"rock_{i}") for i in range(4)]
-    out += [crystal_cluster(seed + 30, "crystal_a"), lantern_post(seed), barrel(seed), crate(seed), fence(seed)]
+    out += [crystal_cluster(seed + 30, "crystal_a"), lantern_post(seed), barrel(seed), crate(seed), fence(seed), well(seed), woodpile(seed), bench(seed), table_set(seed), signpost(seed)]
     return out

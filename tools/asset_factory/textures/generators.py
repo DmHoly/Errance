@@ -374,3 +374,99 @@ def cliff_v3(seed: int, size: int = 32) -> Channels:
 
 
 REGISTRY["cliff"] = (cliff_v3, 32, "falaise")
+
+
+# ---- v3 : pavés irréguliers (formes, tailles, orientations, fissures, teintes, mousse), herbe et terre plus calmes ----
+
+STONE_WARM = ramp("#3a342e", "#4e463e", "#675d52", "#827666", "#9c8f7c")
+STONE_COOL = ramp("#2e3238", "#3f444c", "#585e66", "#737a80", "#8e959a")
+STONE_RUST = ramp("#3c302a", "#52423a", "#6c5848", "#887260", "#a08a74")
+MOSS = ramp("#26402a", "#355a34", "#467540", "#5e9050")
+MORTAR3 = (44, 38, 36)
+
+
+def _stones(g: np.random.Generator, size: int, n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Pierres de tailles, étirements et orientations variés : distance anisotrope pondérée, raccord périodique.
+    Renvoie (d1, d2, id, u, v) avec (u, v) la position locale dans le repère de la pierre, normalisée par son rayon."""
+    sites = []
+    for j in range(n):
+        for i in range(n):
+            sites.append(((i + .15 + .7 * g.random()) * size / n, (j + .15 + .7 * g.random()) * size / n,
+                          g.uniform(0, np.pi), g.uniform(.75, 1.7), g.uniform(.8, 1.25)))
+    ys, xs = np.mgrid[0:size, 0:size] + .5
+    d1 = np.full((size, size), 1e9)
+    d2 = np.full((size, size), 1e9)
+    ident = np.zeros((size, size), int)
+    uu = np.zeros((size, size))
+    vv = np.zeros((size, size))
+    for sid, (px, py, ang, stretch, scale) in enumerate(sites):
+        ca, sa = np.cos(ang), np.sin(ang)
+        for sx in (-size, 0, size):
+            for sy in (-size, 0, size):
+                dx, dy = xs - (px + sx), ys - (py + sy)
+                u = (dx * ca + dy * sa) / stretch
+                v = (-dx * sa + dy * ca) * stretch
+                d = np.hypot(u, v) / scale
+                closer = d < d1
+                second = (~closer) & (d < d2)
+                d2 = np.where(closer, d1, np.where(second, d, d2))
+                ident = np.where(closer, sid, ident)
+                uu = np.where(closer, dx, uu)
+                vv = np.where(closer, dy, vv)
+                d1 = np.where(closer, d, d1)
+    return d1, d2, ident, uu, vv
+
+
+def cobble_v3(seed: int, size: int = 32, n: int = 4) -> Channels:
+    g = rng(seed, "cobble_v3")
+    d1, d2, ident, ox, oy = _stones(g, size, n)
+    edge = d2 - d1
+    pals = [STONE_WARM, STONE_COOL, STONE_RUST]
+    which = g.integers(0, 3, n * n)
+    tone = g.uniform(1.4, 2.8, n * n)
+    alb = np.zeros((size, size, 3), np.uint8)
+    r = size / n / 2
+    light = np.clip(-(ox + oy) / (r * 1.5), -1, 1)                        # lumière haut-gauche, contraste modéré (pas d'aspect métallique)
+    for k in range(n * n):
+        m = ident == k
+        idx = np.clip(np.floor(tone[k] + np.where(edge < 3.0, light * .9, 0)), 0, 4).astype(int)
+        alb[m] = pals[which[k]][idx][m]
+    alb[edge < 1.4] = MORTAR3
+    # fissures : marches aléatoires sombres à l'intérieur de quelques pierres
+    for k in g.choice(n * n, size=max(2, n * n // 4), replace=False):
+        pts = np.argwhere((ident == k) & (edge > 4))
+        if len(pts):
+            y, x = pts[int(g.integers(len(pts)))]
+            for _ in range(int(g.integers(4, 8))):
+                if ident[y % size, x % size] == k:
+                    alb[y % size, x % size] = pals[which[k]][0]
+                x += int(g.integers(-1, 2)); y += 1
+    # mousse : dans les joints et sur le bas des pierres, par plaques (bruit basse fréquence tramé)
+    patch = fbm(g, size, 2, 2)
+    moss_zone = ((edge < 3.0) | (light > .6)) & (patch > .62)
+    midx = _dither(np.clip((patch - .5) * 4, 0, 1), 0, 3)
+    alb[moss_zone & (_bayer(size) < np.clip((patch - .6) * 5, 0, 1))] = MOSS[midx][moss_zone & (_bayer(size) < np.clip((patch - .6) * 5, 0, 1))]
+    h = np.clip(edge / 5.0, 0, 1)
+    return Channels(alb, h, np.where(edge < 1.4, 1.0, .92), normal_strength=1.5)
+
+
+def grass_v3(seed: int, size: int = 64, flowers: bool = False, dry: bool = False) -> Channels:
+    g = rng(seed, "grass_v3", str(flowers), str(dry))
+    pal = GRASS2 if not dry else np.array([[min(255, int(r * .95 + 28)), int(gc * .98), int(b * .72)] for r, gc, b in GRASS2], np.uint8)
+    low = fbm(g, size, 2, 2)
+    alb = pal[_dither(np.clip(.3 + low * .6, 0, 1), 1, 3)].copy()
+    h = low * .3
+    for (x, y) in _poisson(g, size, 9.0):                                # peu de touffes, plus lisibles
+        n = int(g.integers(3, 6))
+        for k in range(n):
+            ox = k - n // 2
+            ln = int(g.integers(4, 8)) - abs(ox)
+            if ln >= 2:
+                _stroke(alb, h, x + ox, y, ln, int(np.sign(ox)), [pal[1], pal[3], pal[4]] if ln > 3 else [pal[2], pal[4]])
+    return Channels(alb, np.clip(h, 0, 1), np.full((size, size), 1.0), normal_strength=.8)
+
+
+REGISTRY["cobble"] = (cobble_v3, 32, "pavés irréguliers")
+REGISTRY["grass"] = (grass_v3, 64, "herbe")
+REGISTRY["grass_dry"] = (lambda seed, size=64: grass_v3(seed, size, dry=True), 64, "herbe sèche")
+REGISTRY["grass_flowers"] = (lambda seed, size=64: grass_v3(seed, size, flowers=True), 64, "herbe fleurie")
