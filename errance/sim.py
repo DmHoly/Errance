@@ -70,8 +70,8 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
         for _ in range(r.randint(4, 9)):
             w, h = r.choice(((1, 1), (2, 1), (1, 2), (2, 2)))
             x, y = r.randint(2, GW - 2 - w), r.randint(2, GH - 2 - h)
-            if any(5 <= yy <= 8 and 5 <= xx <= 10 for yy in range(y, y + h) for xx in range(x, x + w)):
-                continue                   # le centre reste libre : pas de panneau sans passage
+            if any((5 <= yy <= 8) or (6 <= xx <= 9) for yy in range(y, y + h) for xx in range(x, x + w)):
+                continue                   # les deux axes d'ouvertures restent libres : on traverse toujours un panneau
             for yy in range(y, y + h):
                 for xx in range(x, x + w):
                     t[yy][xx] = kind if r.random() < .3 else WALL      # surtout des obstacles debout (arbres, rochers), un peu d'eau

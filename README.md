@@ -6,6 +6,9 @@ Un roguelike d'action vu de dessus, dans l'esprit des Zelda de la Game Boy et de
 
 Le récit est dans [`docs/LORE.md`](docs/LORE.md).
 
+![La forêt](docs/foret.png) ![Les ruines](docs/ruines.png)
+![Le marais](docs/marais.png) ![Le Gardien](docs/gardien.png)
+
 ## Jouer
 
 ```sh
@@ -40,6 +43,7 @@ Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant 
 - [x] arbre de Souvenirs au Foyer : chaque mort rapporte des fragments (1 par panneau, 3 ou plus par ennemi, 35 par Gardien) : se battre rapporte plus que fuir à dépenser en bonus permanents
 - [x] héros et esprits dessinés par le code (`tools/spritelab/rig.py`) en vraies feuilles d'animation : marche 6 images, roulade, coup d'épée, sort, 3 directions
 - [x] props debout dessinés par le code (`tools/spritelab/props.py`) : arbres, pins, arbres morts, rochers, buissons, colonnes, torches animées, selon le biome, triés en profondeur avec ombres portées
+- [x] sols en pixel art générés (`tools/spritelab/textures.py`, SDXL + répétition sans couture), chemin pavé, ceinture d'arbres ou de ruines autour de chaque panneau
 - [x] rendu HD-2D (`errance/fx.py`) : flou de profondeur, lumière de la lanterne, halo, rayons, particules, vignette (`ERRANCE_FX=0` pour couper)
 - [ ] décor (tuiles) en pixel art, puis rendu HD-2D (lumière, flou de profondeur)
 - [x] musique générée (ACE-Step) : la marche, le Foyer, les Gardiens (M coupe le son) : `tools/musiclab/gen_music.py`

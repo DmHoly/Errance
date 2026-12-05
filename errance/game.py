@@ -20,6 +20,8 @@ from .sim import RELICS, GH, GW, LOCK, PX_H, PX_W, TILE, WALL, WINDUP, WINDUP_BO
 SAVE = Path(os.environ.get("ERRANCE_SAVE", Path(__file__).resolve().parent.parent / "save.json"))
 Z = 2                                          # facteur de rendu : 1 unité du monde = Z pixels d'écran de jeu
 WIN = int(os.environ.get("ERRANCE_SCALE", "2"))
+TILES = Path(__file__).resolve().parent.parent / "assets" / "tiles"
+AMBIENT = [(238, 234, 218), (246, 238, 216), (242, 228, 206), (212, 222, 238)]   # étalonnage par biome : forêt, prairie, ruines, marais
 SPRITES = Path(__file__).resolve().parent.parent / "assets" / "sprites"
 AUDIO = Path(__file__).resolve().parent.parent / "assets" / "audio"
 BIOMES = [  # sol, mur, eau : forêt, prairie, ruines sèches, marais bleuté
@@ -56,6 +58,12 @@ class Game:
         for f in SPRITES.glob("*.png"):
             self.spr[f.stem] = pygame.image.load(str(f)).convert_alpha()
         self.sheets: dict[str, tuple[pygame.Surface, dict]] = {}
+        self.tex: dict[str, pygame.Surface] = {}
+        for nm in ("grass_forest", "grass_meadow", "ruins", "marsh", "path"):
+            try:
+                self.tex[nm] = pygame.image.load(str(TILES / f"{nm}.png")).convert()
+            except Exception:
+                pass
         self.props_sheet = None
         try:
             self.props_sheet = (pygame.image.load(str(SPRITES / "props.png")).convert_alpha(), json.loads((SPRITES / "props.json").read_text()))
@@ -176,37 +184,51 @@ class Game:
 
     # ---- décor
     def ground_surface(self, room) -> pygame.Surface:
-        """Décor texturé d'un panneau, calculé une fois (graine fixe : le panneau garde le même aspect)."""
+        """Décor d'un panneau en double résolution, calculé une fois : textures de sol répétées, chemin, ombre sous la ceinture d'arbres."""
         key = (self.world.seed, room.rx, room.ry)
         if key in self.ground:
             return self.ground[key]
         floor, wall, water = BIOMES[room.biome]
         r = random.Random(hash(key) & 0xFFFFFF)
-        s = pygame.Surface((PX_W, PX_H))
-        sh = lambda col, d: tuple(max(0, min(255, v + d)) for v in col)
+        T = TILE * Z
+        s = pygame.Surface((PX_W * Z, PX_H * Z))
+        tname = ("grass_forest", "grass_meadow", "ruins", "marsh")[room.biome]
+        tx_ = self.tex.get(tname)
+        if tx_:
+            tw = tx_.get_width()
+            ox, oy = r.randrange(tw), r.randrange(tw)
+            for yy in range(-oy, PX_H * Z, tw):
+                for xx in range(-ox, PX_W * Z, tw):
+                    s.blit(tx_, (xx, yy))
+        else:
+            s.fill(floor)
+        path = self.tex.get("path")
+        if path:                                               # chemin qui relie les quatre ouvertures
+            m = pygame.Surface(s.get_size(), pygame.SRCALPHA)
+            pygame.draw.rect(m, (255, 255, 255, 255), (T * 7 - 40, 0, 80, PX_H * Z), border_radius=22)
+            pygame.draw.rect(m, (255, 255, 255, 255), (0, T * 7 - 40, PX_W * Z, 80), border_radius=22)
+            pt = pygame.Surface(s.get_size())
+            for yy in range(0, PX_H * Z, path.get_height()):
+                for xx in range(0, PX_W * Z, path.get_width()):
+                    pt.blit(path, (xx, yy))
+            pt = pt.convert_alpha()
+            pt.blit(m, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+            edge = m.copy()
+            s.blit(pt, (0, 0))
         for y in range(GH):
             for x in range(GW):
                 t = room.tiles[y][x]
-                ox, oy = x * TILE, y * TILE
-                if t == WALL and not self.is_prop(x, y):
-                    pygame.draw.rect(s, sh(wall, r.randint(-5, 5)), (ox, oy, TILE, TILE))
-                    for by in (0, 5, 10):                      # briques
-                        pygame.draw.line(s, sh(wall, -22), (ox, oy + by), (ox + TILE, oy + by))
-                        off = 0 if (by // 5) % 2 == 0 else 4
-                        for bx in range(off, TILE, 8):
-                            pygame.draw.line(s, sh(wall, -22), (ox + bx, oy + by), (ox + bx, oy + by + 4))
-                    pygame.draw.line(s, sh(wall, 26), (ox, oy), (ox + TILE, oy))
-                elif t == 2:
-                    pygame.draw.rect(s, water, (ox, oy, TILE, TILE))
-                else:
-                    pygame.draw.rect(s, sh(floor, r.randint(-4, 4) + (3 if (x + y) % 2 else 0)), (ox, oy, TILE, TILE))
-                    for _ in range(r.randint(2, 5)):
-                        s.set_at((ox + r.randrange(TILE), oy + r.randrange(TILE)), sh(floor, r.choice((-16, -10, 12, 18))))
-                    if r.random() < .3:                       # touffe d'herbe
-                        gx, gy = ox + r.randrange(2, 13), oy + r.randrange(4, 14)
-                        g = sh(floor, 26) if room.biome != 2 else sh(floor, 12)
-                        for dx, dy in ((0, 0), (0, -1), (-1, -2), (1, -2), (0, -3)):
-                            s.set_at((gx + dx, gy + dy), g)
+                rect = (x * T, y * T, T, T)
+                if t == 2:
+                    pygame.draw.rect(s, tuple(max(0, v - 34) for v in water), (rect[0] - 2, rect[1] - 2, T + 4, T + 4), border_radius=12)
+                    pygame.draw.rect(s, water, rect, border_radius=10)
+                    pygame.draw.rect(s, tuple(min(255, v + 40) for v in water), (rect[0] + 4, rect[1] + 4, T - 8, 5), border_radius=3)
+                elif t == WALL and not self.props_sheet:
+                    pygame.draw.rect(s, wall, rect)
+        shade = pygame.Surface(s.get_size(), pygame.SRCALPHA)      # sous-bois sombre le long des bords
+        for k, a_ in ((0, 90), (1, 50), (2, 22)):
+            pygame.draw.rect(shade, (10, 14, 20, a_), (k * T, k * T, (PX_W - 2 * k * TILE) * Z, (PX_H - 2 * k * TILE) * Z), T, border_radius=0)
+        s.blit(shade, (0, 0))
         self.ground[key] = s
         if len(self.ground) > 40:
             self.ground.pop(next(iter(self.ground)))
@@ -214,7 +236,7 @@ class Game:
 
     @staticmethod
     def is_prop(x: int, y: int) -> bool:
-        return 1 <= x <= GW - 2 and 1 <= y <= GH - 2
+        return True
 
     def room_props(self, room) -> list[tuple[float, float, str]]:
         """Props debout d'un panneau (arbres, rochers, colonnes, torches) : (x, y du pied, nom), choisis selon le biome."""
@@ -238,7 +260,11 @@ class Game:
                     name = f"rock_{r.randint(0, 2)}" if q < .4 else f"pillar_{r.randint(0, 1)}" if q < .7 else f"dead_{r.randint(0, 1)}" if q < .9 else f"bush_{r.randint(0, 2)}"
                 else:
                     name = f"dead_{r.randint(0, 1)}" if q < .4 else f"rock_{r.randint(0, 2)}" if q < .7 else f"pine_{r.randint(0, 1)}" if q < .9 else f"bush_{r.randint(0, 2)}"
-                out.append((x * TILE + TILE / 2, y * TILE + TILE - 2, name))
+                border = x in (0, GW - 1) or y in (0, GH - 1)
+                jx, jy = (r.randint(-3, 3), r.randint(-2, 2)) if border else (0, 0)
+                if border and not room.boss and name.startswith(("rock", "bush", "torch")) and room.biome in (0, 1):
+                    name = f"tree_{'green' if room.biome == 0 else 'meadow'}_{r.randint(0, 2)}" if r.random() < .7 else name
+                out.append((x * TILE + TILE / 2 + jx, y * TILE + TILE - 2 + jy, name))
         self.ground[key] = out
         return out
 
@@ -256,21 +282,24 @@ class Game:
         w, low, c = self.world, self.low, self.canvas
         room = w.room
         floor, wall, water = BIOMES[room.biome]
-        low.blit(self.ground_surface(room), (0, 0))
+        c.blit(self.ground_surface(room), (0, 0))
         for y in range(GH):                                   # l'eau scintille
             for x in range(GW):
                 if room.tiles[y][x] == 2:
                     for k in range(3):
-                        wx = x * TILE + int((k * 5 + w.time * 6 + y * 3) % 14)
-                        pygame.draw.line(low, (120, 170, 210), (wx, y * TILE + 4 + k * 4), (wx + 2, y * TILE + 4 + k * 4))
-        pygame.transform.scale(low, (PX_W * Z, PX_H * Z), c)
+                        wx = x * TILE * Z + int((k * 10 + w.time * 12 + y * 6) % 28)
+                        pygame.draw.line(c, (150, 200, 230), (wx, (y * TILE + 4 + k * 4) * Z), (wx + 5, (y * TILE + 4 + k * 4) * Z), 2)
         for k in (q for q in w.pickups if q.kind == "heart"):                 # cœurs à ramasser (clignotent avant de disparaître)
             if k.ttl < 0 or k.ttl > 4 or int(w.time * 8) % 2:
                 bob = math.sin(w.time * 5 + k.x) * 1.5
-                if "heart" in self.spr:
-                    self.blit_sprite(self.spr["heart"], k.x, k.y + bob, 7)
-                else:
-                    pygame.draw.rect(c, (235, 80, 100), (int((k.x - 4) * Z), int((k.y - 4 + bob) * Z), 8 * Z, 7 * Z))
+                hx, hy = int(k.x * Z), int((k.y + bob) * Z)
+                for ddx in (-5, 5):
+                    pygame.draw.circle(c, (22, 16, 34), (hx + ddx, hy - 3), 7)
+                pygame.draw.polygon(c, (22, 16, 34), [(hx - 12, hy - 1), (hx + 12, hy - 1), (hx, hy + 13)])
+                for ddx in (-5, 5):
+                    pygame.draw.circle(c, (226, 56, 78), (hx + ddx, hy - 3), 5)
+                pygame.draw.polygon(c, (226, 56, 78), [(hx - 10, hy - 1), (hx + 10, hy - 1), (hx, hy + 11)])
+                pygame.draw.circle(c, (255, 190, 200), (hx - 6, hy - 5), 2)
         for k in (q for q in w.pickups if q.kind == "chest"):
             if "chest" in self.spr:
                 self.blit_sprite(self.spr["chest"], k.x, k.y, 8)
@@ -349,7 +378,7 @@ class Game:
         lights += [(k.x * Z, k.y * Z, .35) for k in w.pickups if k.kind == "chest"]
         lights += [(b.x * Z, b.y * Z, .6) for b in w.bolts]
         lights += torches
-        self.fx.apply(c, w.time, lights)
+        self.fx.apply(c, w.time, lights, AMBIENT[room.biome])
         for i in range(p.max_hp // 2):      # cœurs : 2 points de vie chacun
             full = p.hp - i * 2
             col = (220, 70, 80) if full >= 2 else (150, 70, 80) if full == 1 else (50, 30, 40)

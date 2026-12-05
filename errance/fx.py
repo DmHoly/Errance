@@ -82,7 +82,7 @@ class Fx:
         rays = pygame.Surface((w, h))
         for i in range(4):
             x0 = (i * 150 + t * 6) % (w + 200) - 100
-            pygame.draw.polygon(rays, (14, 12, 6), [(x0, 0), (x0 + 26, 0), (x0 + 26 - 150, h), (x0 - 150, h)])
+            pygame.draw.polygon(rays, (9, 7, 2), [(x0, 0), (x0 + 30, 0), (x0 + 30 - 150, h), (x0 - 150, h)])
         c.blit(self.blur(rays, 4), (0, 0), special_flags=pygame.BLEND_RGB_ADD)
         # 5. particules floues (poussière et lucioles)
         for m in self.motes:

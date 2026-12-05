@@ -6,3 +6,4 @@ save.json
 tools/musiclab/out/
 tools/spritelab/out/
 assets/exemple/
+assets/tiles/*_raw.png
