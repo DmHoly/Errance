@@ -78,3 +78,55 @@ def test_player_dies_and_world_stops():
     x = w.player.x
     run(w, 10, mx=1.0)
     assert w.player.x == x
+
+
+def test_windup_locks_aim_then_lunge_goes_where_it_pointed():
+    from errance.sim import LOCK, WINDUP
+    w = World(1)
+    p = w.player
+    e = Enemy(p.x + 40, p.y, hp=5, state="chase")
+    w.enemies.append(e)
+    for _ in range(200):
+        w.step(Input())
+        if e.state == "windup" and e.t >= WINDUP * LOCK:
+            break
+    assert e.state == "windup"
+    locked = e.dir
+    p.y += 30                              # le joueur change de place après le verrouillage
+    for _ in range(40):
+        w.step(Input())
+        if e.state == "lunge":
+            break
+    assert e.state == "lunge" and e.dir == locked
+
+
+def test_hearts_heal_and_drop_with_pity():
+    from errance.sim import Pickup
+    w = World(1)
+    w.player.hp = 3
+    w.pickups.append(Pickup(w.player.x, w.player.y))
+    w.step(Input())
+    assert w.player.hp == 5 and not w.pickups and "heal" in w.events
+    w.player.hp = w.player.max_hp          # pleine vie : le cœur reste au sol
+    w.pickups.append(Pickup(w.player.x, w.player.y))
+    w.step(Input())
+    assert len(w.pickups) == 1
+    drops = 0
+    for i in range(12):                    # au moins un cœur toutes les 4 morts
+        w.pickups.clear()
+        e = Enemy(30, 30, hp=0)
+        w.enemies.append(e)
+        w.step(Input())
+        drops += bool(w.pickups)
+    assert drops >= 3
+
+
+def test_boss_leaves_two_hearts():
+    w = World(1)
+    for i in range(1, BOSS_EVERY + 1):
+        w.depth = i - 1
+        w._enter(i, 0)
+    for e in w.enemies:
+        e.hp = 0
+    w.step(Input())
+    assert len(w.pickups) == 2

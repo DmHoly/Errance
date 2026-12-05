@@ -31,6 +31,8 @@ Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant 
 - [x] panneaux générés à la volée, déterministes (graine, x, y)
 - [x] ennemis qui annoncent leur coup, Gardien tous les 10 panneaux
 - [x] mort, retour au Foyer, compteur de morts
+- [x] télégraphe des ennemis (point d'exclamation, trajectoire de la charge qui se verrouille)
+- [x] soin : cœurs laissés par les ennemis (au moins un tous les 4), parfois posés dans un panneau, deux après un Gardien
 - [ ] butin, magie, arbre de compétences (Souvenirs)
 - [ ] pixel art (style Super Nintendo) et rendu HD-2D
 - [ ] musique

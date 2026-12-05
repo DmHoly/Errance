@@ -33,6 +33,7 @@ class Room:
     spawns: list[tuple[float, float]]
     boss: bool
     biome: int
+    hearts: list[tuple[float, float]] = field(default_factory=list)
 
     def solid(self, tx: int, ty: int) -> bool:
         if 0 <= tx < GW and 0 <= ty < GH:
@@ -82,7 +83,14 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
             tx, ty = r.randint(2, GW - 3), r.randint(2, GH - 3)
             if t[ty][tx] == FLOOR and abs(tx - GW / 2) + abs(ty - GH / 2) > 3:
                 spawns.append((tx * TILE + 8, ty * TILE + 8))
-    return Room(rx, ry, t, spawns, boss, biome)
+    hearts = []
+    if depth > 0 and not boss and r.random() < .14:      # de temps en temps, un cœur posé là
+        for _ in range(40):
+            tx, ty = r.randint(2, GW - 3), r.randint(2, GH - 3)
+            if t[ty][tx] == FLOOR:
+                hearts.append((tx * TILE + 8, ty * TILE + 8))
+                break
+    return Room(rx, ry, t, spawns, boss, biome, hearts)
 
 
 @dataclass
@@ -105,6 +113,18 @@ class Enemy:
     @property
     def rect(self):
         return (self.x - self.w / 2, self.y - self.w / 2, self.w, self.w)
+
+
+@dataclass
+class Pickup:
+    x: float
+    y: float
+    kind: str = "heart"
+    ttl: float = -1.0                      # < 0 : ne disparaît pas
+
+    @property
+    def rect(self):
+        return (self.x - 5, self.y - 5, 10, 10)
 
 
 @dataclass
@@ -135,6 +155,7 @@ class Player:
         return (cx - 9, cy - 9, 18, 18)
 
 
+WINDUP, WINDUP_BOSS, LOCK = .55, .5, .55
 ATTACK_T, ACTIVE_FROM, ACTIVE_TO = .30, .22, .08   # temps restant : le coup touche entre 0,22 s et 0,08 s avant la fin
 DASH_T, DASH_CD, DASH_SPEED = .14, .55, 230.0
 
@@ -143,7 +164,9 @@ class World:
     def __init__(self, seed: int = 1):
         self.seed = seed
         self.player = Player()
-        self.rooms: dict[tuple[int, int], tuple[Room, list[Enemy]]] = {}
+        self.rooms: dict[tuple[int, int], tuple[Room, list[Enemy], list[Pickup]]] = {}
+        self.kills = 0
+        self.dry = 0                       # morts d'ennemis depuis le dernier cœur : au bout de 4, le suivant en laisse un
         self.pos = (0, 0)
         self.depth = 0                     # panneaux découverts depuis le départ
         self.time = 0.0
@@ -161,6 +184,10 @@ class World:
         return self.rooms[self.pos][1]
 
     @property
+    def pickups(self) -> list[Pickup]:
+        return self.rooms[self.pos][2]
+
+    @property
     def locked(self) -> bool:
         return self.room.boss and any(e.boss for e in self.enemies)
 
@@ -172,7 +199,7 @@ class World:
             room = gen_room(self.seed, rx, ry, self.depth)
             hp = 2 + self.depth // 4
             foes = [Enemy(x, y, hp * (9 if room.boss else 1), boss=room.boss, w=28 if room.boss else 12) for x, y in room.spawns]
-            self.rooms[(rx, ry)] = (room, foes)
+            self.rooms[(rx, ry)] = (room, foes, [Pickup(x, y) for x, y in room.hearts])
             self.events.append("room")
 
     # ---- mouvement
@@ -248,6 +275,7 @@ class World:
                     e.kx, e.ky = dx / d * kb, dy / d * kb
                     self.events.append("hit")
         self._enemies()
+        self._collect()
         self._edges()
         if p.hp <= 0:
             self.dead = True
@@ -259,6 +287,7 @@ class World:
             if e.hp <= 0:
                 self.enemies.remove(e)
                 self.events.append("boss_down" if e.boss else "kill")
+                self._drop(e)
                 continue
             if e.stun > 0:
                 e.stun -= DT
@@ -283,9 +312,12 @@ class World:
                     e.state, e.t, e.dir = "windup", 0.0, (dx / dist, dy / dist)
                 elif dist > 150:
                     e.state, e.t = "idle", 0.0
-            elif e.state == "windup":          # le coup se lit : on a le temps de réagir
-                if e.t >= (.4 if e.boss else .45):
-                    e.state, e.t, e.dir = "lunge", 0.0, (dx / dist, dy / dist)
+            elif e.state == "windup":          # le coup se lit : la visée suit le joueur, puis se verrouille
+                wt = WINDUP_BOSS if e.boss else WINDUP
+                if e.t < wt * .55:
+                    e.dir = (dx / dist, dy / dist)
+                if e.t >= wt:
+                    e.state, e.t = "lunge", 0.0
             elif e.state == "lunge":
                 v = 170 * (1.3 if e.boss else 1.0)
                 self._move(e, e.dir[0] * v * DT, e.dir[1] * v * DT)
@@ -299,6 +331,34 @@ class World:
                 d = math.hypot(p.x - e.x, p.y - e.y) or 1
                 p.kx, p.ky = (p.x - e.x) / d * 190, (p.y - e.y) / d * 190
                 self.events.append("hurt")
+
+    def _drop(self, e: Enemy) -> None:
+        """Un ennemi vaincu laisse parfois un cœur ; un Gardien en laisse deux. Au bout de 4 morts sans cœur, le suivant en laisse un."""
+        self.kills += 1
+        r = random.Random(self.seed * 31 + self.kills)
+        if e.boss:
+            for dx in (-10, 10):
+                self.pickups.append(Pickup(e.x + dx, e.y))
+            self.events.append("drop")
+            return
+        self.dry += 1
+        if r.random() < .22 or self.dry >= 4:
+            self.dry = 0
+            self.pickups.append(Pickup(e.x, e.y, ttl=14.0))
+            self.events.append("drop")
+
+    def _collect(self) -> None:
+        p = self.player
+        for k in list(self.pickups):
+            if k.ttl > 0:
+                k.ttl -= DT
+                if k.ttl <= 0:
+                    self.pickups.remove(k)
+                    continue
+            if p.hp < p.max_hp and rect_hit(p.rect, k.rect):
+                p.hp = min(p.max_hp, p.hp + 2)
+                self.pickups.remove(k)
+                self.events.append("heal")
 
     def _edges(self) -> None:
         p = self.player

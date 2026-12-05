@@ -9,7 +9,9 @@ from pathlib import Path
 import pygame
 
 from .controls import Controls
-from .sim import GH, GW, PX_H, PX_W, TILE, WALL, WATER, DT, Input, World
+import math
+
+from .sim import GH, GW, LOCK, PX_H, PX_W, TILE, WALL, WATER, WINDUP, WINDUP_BOSS, DT, Input, World
 
 SAVE = Path(os.environ.get("ERRANCE_SAVE", Path(__file__).resolve().parent.parent / "save.json"))
 SCALE = 3
@@ -61,13 +63,28 @@ class Game:
                     pygame.draw.rect(c, wall if t == WALL else water, (x * TILE, y * TILE, TILE, TILE))
                     if t == WALL:
                         pygame.draw.rect(c, tuple(min(255, v + 14) for v in wall), (x * TILE, y * TILE, TILE, 3))
+        for k in w.pickups:                 # cœurs à ramasser (clignotent avant de disparaître)
+            if k.ttl < 0 or k.ttl > 4 or int(w.time * 8) % 2:
+                bob = int(math.sin(w.time * 5 + k.x) * 1.5)
+                pygame.draw.rect(c, (235, 80, 100), (int(k.x - 4), int(k.y - 4 + bob), 8, 7))
+                pygame.draw.rect(c, (255, 200, 210), (int(k.x - 3), int(k.y - 3 + bob), 2, 2))
         for e in w.enemies:
+            if e.state == "windup":         # télégraphe : trajectoire de la charge, rouge quand la visée est verrouillée
+                wt = WINDUP_BOSS if e.boss else WINDUP
+                locked = e.t >= wt * LOCK
+                ln = 54 if e.boss else 42
+                col_l = (255, 70, 60) if locked else (255, 210, 110)
+                pygame.draw.line(c, col_l, (int(e.x), int(e.y)), (int(e.x + e.dir[0] * ln), int(e.y + e.dir[1] * ln)), 2 if locked else 1)
             col = (150, 60, 160) if e.boss else (190, 70, 70)
             if e.state == "windup" and int(e.t * 20) % 2:
                 col = (255, 230, 120)
             if e.stun > 0:
                 col = (255, 255, 255)
             pygame.draw.rect(c, col, (int(e.x - e.w / 2), int(e.y - e.w / 2), e.w, e.w))
+            if e.state == "windup":         # le point d'exclamation au-dessus de l'ennemi : il va attaquer
+                bx, by = int(e.x), int(e.y - e.w / 2 - (14 if e.boss else 11))
+                pygame.draw.rect(c, (255, 70, 60) if e.t >= (WINDUP_BOSS if e.boss else WINDUP) * LOCK else (255, 220, 110), (bx - 1, by - 5, 3, 6))
+                pygame.draw.rect(c, (255, 70, 60) if e.t >= (WINDUP_BOSS if e.boss else WINDUP) * LOCK else (255, 220, 110), (bx - 1, by + 2, 3, 2))
             if e.boss:
                 pygame.draw.rect(c, (30, 20, 40), (60, 8, 136, 5))
                 pygame.draw.rect(c, (190, 80, 200), (61, 9, int(134 * max(0, e.hp) / (18 * (2 + w.depth // 4) // 2 or 1)), 3))
