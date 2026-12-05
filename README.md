@@ -31,13 +31,14 @@ Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant 
 - [x] déplacement, épée à fenêtre d'activation, esquive avec invincibilité, recul
 - [x] panneaux générés à la volée, déterministes (graine, x, y)
 - [x] ennemis qui annoncent leur coup, Gardien tous les 10 panneaux
+- [x] arènes : un panneau sur quatre est scellé jusqu'à la victoire, avec un coffre à la clé
 - [x] mort, retour au Foyer, compteur de morts
 - [x] télégraphe des ennemis (point d'exclamation, trajectoire de la charge qui se verrouille)
 - [x] soin : cœurs laissés par les ennemis (au moins un tous les 4), parfois posés dans un panneau, deux après un Gardien
 - [x] magie : un trait de feu (L, E ou Y / LB), 2 charges qui se régénèrent et se rechargent en tuant
 - [x] coffres à reliques (lame, bottes, cœur de pierre, sablier, fiole), un après chaque Gardien
-- [x] arbre de Souvenirs au Foyer : chaque mort rapporte des fragments (2 par panneau, 1 par ennemi, 10 par Gardien) à dépenser en bonus permanents
-- [x] sprites pixel art générés (héros, esprit, Gardien, coffre, cœur) avec 4 images de marche : `tools/spritelab/make_sprites.py`
+- [x] arbre de Souvenirs au Foyer : chaque mort rapporte des fragments (1 par panneau, 3 ou plus par ennemi, 35 par Gardien) : se battre rapporte plus que fuir à dépenser en bonus permanents
+- [x] sprites pixel art en double résolution : marche en 4 temps, roulade, coup d’épée, lancer de sort, ennemis et Gardien animés : `tools/spritelab/make_sprites.py`
 - [ ] décor (tuiles) en pixel art, puis rendu HD-2D (lumière, flou de profondeur)
 - [x] musique générée (ACE-Step) : la marche, le Foyer, les Gardiens (M coupe le son) : `tools/musiclab/gen_music.py`
 

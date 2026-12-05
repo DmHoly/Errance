@@ -4,7 +4,7 @@ from errance.sim import World
 
 def test_earned_rewards_distance_and_bosses():
     assert meta.earned(0, 0, 0) == 0
-    assert meta.earned(10, 5, 1) == 35
+    assert meta.earned(10, 15, 1) == 35
 
 
 def test_buy_spends_fragments_and_stops_at_max():

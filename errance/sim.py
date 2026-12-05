@@ -36,6 +36,7 @@ class Room:
     biome: int
     hearts: list[tuple[float, float]] = field(default_factory=list)
     chest: tuple[float, float] | None = None
+    arena: bool = False                    # panneau scellé tant qu'il reste des ennemis ; un coffre récompense la victoire
 
     def solid(self, tx: int, ty: int) -> bool:
         if 0 <= tx < GW and 0 <= ty < GH:
@@ -79,6 +80,8 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
         spawns = [(PX_W / 2, 52)]
     elif depth > 0:
         n = min(1 + depth // 3, 6)
+        if depth % 4 == 2:
+            n = min(n + 2, 8)
         tries = 0
         while len(spawns) < n and tries < 200:
             tries += 1
@@ -99,7 +102,7 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
             if t[ty][tx] == FLOOR and abs(tx - GW / 2) + abs(ty - GH / 2) > 3:
                 chest = (tx * TILE + 8, ty * TILE + 8)
                 break
-    return Room(rx, ry, t, spawns, boss, biome, hearts, chest)
+    return Room(rx, ry, t, spawns, boss, biome, hearts, chest, arena=bool(spawns) and not boss and depth % 4 == 2)
 
 
 @dataclass
@@ -200,6 +203,8 @@ class World:
     def __init__(self, seed: int = 1, perks: dict | None = None):
         self.seed = seed
         self.bosses = 0
+        self.souls = 0                     # Souvenirs gagnés en combattant : c'est ce qui rend un combat plus rentable qu'un détour
+        self.cleared: set[tuple[int, int]] = set()
         self.player = Player()
         self.rooms: dict[tuple[int, int], tuple[Room, list[Enemy], list[Pickup]]] = {}
         self.kills = 0
@@ -231,7 +236,7 @@ class World:
 
     @property
     def locked(self) -> bool:
-        return self.room.boss and any(e.boss for e in self.enemies)
+        return (self.room.boss and any(e.boss for e in self.enemies)) or (self.room.arena and bool(self.enemies))
 
     def _enter(self, rx: int, ry: int, new: bool = False) -> None:
         self.pos = (rx, ry)
@@ -428,6 +433,12 @@ class World:
         """Un ennemi vaincu laisse parfois un cœur ; un Gardien en laisse deux. Au bout de 4 morts sans cœur, le suivant en laisse un."""
         self.kills += 1
         self.bosses += e.boss
+        self.souls += 25 if e.boss else 3 + self.depth // 4
+        if self.room.arena and not self.enemies and self.pos not in self.cleared:
+            self.cleared.add(self.pos)
+            self.pickups.append(Pickup(PX_W / 2, PX_H / 2, kind="chest"))
+            self.pickups.append(Pickup(PX_W / 2 - 14, PX_H / 2 + 6))
+            self.events.append("clear")
         self.player.mana = min(self.player.max_mana, self.player.mana + .35)   # frapper recharge un peu la magie
         r = random.Random(self.seed * 31 + self.kills)
         if e.boss:

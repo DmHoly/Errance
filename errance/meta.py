@@ -13,9 +13,9 @@ PERKS = {
 ORDER = list(PERKS)
 
 
-def earned(depth: int, kills: int, bosses: int) -> int:
-    """Fragments rapportés d'une marche : le chemin parcouru compte plus que le sang versé."""
-    return depth * 2 + kills + bosses * 10
+def earned(depth: int, souls: int, bosses: int) -> int:
+    """Fragments rapportés d'une marche : 1 par panneau, plus les Souvenirs pris aux ennemis (3 et plus chacun, 25 par Gardien)."""
+    return depth + souls + bosses * 10
 
 
 def level(save: dict, name: str) -> int:

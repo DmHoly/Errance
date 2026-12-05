@@ -175,3 +175,28 @@ def test_a_chest_is_guaranteed_at_depth_3_and_8():
     for d in (3, 8, 13):
         for rx in range(5):
             assert gen_room(1, rx, 0, d).chest is not None
+
+
+def test_arena_is_sealed_until_cleared_then_rewards():
+    w = World(1)
+    d = next(d for d in range(2, 60, 4) if gen_room(1, 0, 0, d).spawns)
+    w.depth = d - 1
+    w._enter(1, 0)
+    assert w.room.arena and w.enemies and w.locked
+    w.player.x, w.player.y = PX_W - 2, 100
+    run(w, 20, mx=1.0)
+    assert w.pos == (1, 0)                       # scellé : impossible de fuir
+    for e in w.enemies:
+        e.hp = 0
+    run(w, 2)
+    assert not w.locked and any(k.kind == "chest" for k in w.pickups) and "clear" in w.events
+
+
+def test_fighting_pays_more_than_walking():
+    from errance.meta import earned
+    w = World(1)
+    w.depth = 12
+    for _ in range(5):
+        w.enemies.append(Enemy(30, 30, hp=0))
+        w.step(Input())
+    assert w.souls >= 5 * 3 and earned(12, w.souls, 0) > earned(12, 0, 0) + 15
