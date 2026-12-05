@@ -93,7 +93,7 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
                 hearts.append((tx * TILE + 8, ty * TILE + 8))
                 break
     chest = None
-    if depth > 0 and not boss and r.random() < .12:      # un coffre à relique, parfois
+    if depth > 0 and not boss and (depth % 5 == 3 or r.random() < .20):      # un coffre à relique : garanti aux panneaux 3, 8, 13..., sinon 20 %
         for _ in range(40):
             tx, ty = r.randint(2, GW - 3), r.randint(2, GH - 3)
             if t[ty][tx] == FLOOR and abs(tx - GW / 2) + abs(ty - GH / 2) > 3:

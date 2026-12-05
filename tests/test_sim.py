@@ -169,3 +169,9 @@ def test_relics_change_stats():
     for _ in range(len(__import__("errance.sim", fromlist=["x"]).RELICS)):
         w._relic()
     assert p.damage == 2 and p.max_hp == 8 and p.max_mana == 3 and p.speed > 78 and p.dash_k < 1
+
+
+def test_a_chest_is_guaranteed_at_depth_3_and_8():
+    for d in (3, 8, 13):
+        for rx in range(5):
+            assert gen_room(1, rx, 0, d).chest is not None
