@@ -40,53 +40,7 @@ def _wrap_set(a: np.ndarray, x: int, y: int, v) -> None:
     a[y % a.shape[0], x % a.shape[1]] = v
 
 
-def grass(seed: int, size: int = 32, flowers: bool = False, dry: bool = False) -> Channels:
-    g = rng(seed, "grass", str(flowers), str(dry))
-    pal = GRASS_DRY if dry else GRASS
-    n = fbm(g, size, 3, 3)
-    t = np.clip(.12 + .62 * n + .08 * g.random((size, size)), 0, .999)
-    alb = apply_ramp(t, pal).copy()
-    h = n * .5
-    for _ in range(size * size // 26):                     # brins : petits traits verticaux plus clairs au sommet
-        x, y, ln = int(g.integers(size)), int(g.integers(size)), int(g.integers(2, 4))
-        base = int(np.clip(t[y, x] * len(pal), 0, len(pal) - 1))
-        for k in range(ln):
-            _wrap_set(alb, x, y - k, pal[min(len(pal) - 1, base + 1 + (k == ln - 1))])
-            h[(y - k) % size, x % size] = min(1.0, h[(y - k) % size, x % size] + .3)
-    if flowers:
-        for col in ((250, 250, 240), (250, 214, 84), (236, 138, 176), (250, 250, 240)):
-            x, y = int(g.integers(2, size - 2)), int(g.integers(2, size - 2))
-            _wrap_set(alb, x, y, col)
-            _wrap_set(alb, x, y + 1, GRASS[1])
-            h[y, x] = .9
-    return Channels(alb, np.clip(h, 0, 1), np.full((size, size), .95), normal_strength=1.4)
 
-
-def dirt(seed: int, size: int = 32) -> Channels:
-    g = rng(seed, "dirt")
-    n = fbm(g, size, 4, 3)
-    t = np.clip(.15 + .7 * n + .1 * (g.random((size, size)) - .5), 0, .999)
-    alb = apply_ramp(t, DIRT).copy()
-    h = n.copy()
-    for _ in range(size * size // 40):                     # cailloux : ellipses de 2x1 à 3x2
-        x, y, w = int(g.integers(size)), int(g.integers(size)), int(g.integers(2, 4))
-        for dx in range(w):
-            for dy in range(2 if w > 2 else 1):
-                _wrap_set(alb, x + dx, y + dy, DIRT[4] if dy == 0 else DIRT[1])
-                h[(y + dy) % size, (x + dx) % size] = .95 if dy == 0 else .7
-    return Channels(alb, np.clip(h, 0, 1), np.full((size, size), .9), normal_strength=2.2)
-
-
-def sand(seed: int, size: int = 32) -> Channels:
-    g = rng(seed, "sand")
-    n = fbm(g, size, 3, 3)
-    yy = np.arange(size)[:, None] / size
-    t = np.clip(.5 + .28 * np.sin(2 * np.pi * (yy * 3 + n * .7)) + .3 * (n - .5), 0, .999)   # rides de sable
-    alb = apply_ramp(t, SAND)
-    for _ in range(size * size // 60):
-        x, y = int(g.integers(size)), int(g.integers(size))
-        _wrap_set(alb, x, y, SAND[0])
-    return Channels(alb, t, np.full((size, size), .88), normal_strength=1.6)
 
 
 def _voronoi(g: np.random.Generator, size: int, k: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -114,34 +68,6 @@ def _voronoi(g: np.random.Generator, size: int, k: int) -> tuple[np.ndarray, np.
     return d1, d2, ident, ox, oy
 
 
-def cobble(seed: int, size: int = 32, cells: int = 5) -> Channels:
-    g = rng(seed, "cobble", str(size))
-    d1, d2, ident, ox, oy = _voronoi(g, size, cells)
-    tone = g.random(cells * cells)[ident]
-    lit = np.clip(.3 + .45 * tone - .22 * np.clip(oy / (size / cells / 2), -1, 1) - .12 * np.clip(ox / (size / cells / 2), -1, 1), 0, .999)
-    alb = apply_ramp(lit, STONE).copy()
-    edge = d2 - d1
-    alb[edge < 1.5] = MORTAR
-    h = np.clip(edge / 4.0, 0, 1)
-    rough = np.where(edge < 1.5, 1.0, .75)
-    return Channels(alb, h, rough, normal_strength=3.0)
-
-
-def cliff(seed: int, size: int = 32) -> Channels:
-    g = rng(seed, "cliff")
-    n = fbm(g, size, 3, 3)
-    yy = np.arange(size)[:, None] / size
-    t = np.clip(.5 + .22 * np.sin(2 * np.pi * (yy * 4 + n * .9)) + .35 * (n - .5), 0, .999)   # strates horizontales
-    alb = apply_ramp(t, CLIFF).copy()
-    h = t.copy()
-    for _ in range(size // 6):                             # fissures : marches aléatoires sombres
-        x, y = int(g.integers(size)), int(g.integers(size))
-        for _ in range(int(g.integers(3, 8))):
-            _wrap_set(alb, x, y, CLIFF[0])
-            h[y % size, x % size] = 0
-            x += int(g.integers(-1, 2))
-            y += 1
-    return Channels(alb, h, np.full((size, size), .92), normal_strength=2.6)
 
 
 def brick(seed: int, size: int = 32) -> Channels:
@@ -251,13 +177,6 @@ def crystal(seed: int, size: int = 32) -> Channels:
 
 
 REGISTRY: dict[str, tuple[Callable[..., Channels], int, str]] = {
-    "grass": (grass, 32, "herbe"),
-    "grass_flowers": (lambda seed, size=32: grass(seed, size, flowers=True), 32, "herbe fleurie"),
-    "grass_dry": (lambda seed, size=32: grass(seed, size, dry=True), 32, "herbe sèche"),
-    "dirt": (dirt, 32, "terre"),
-    "sand": (sand, 32, "sable"),
-    "cobble": (cobble, 32, "pavés"),
-    "cliff": (cliff, 32, "falaise rocheuse"),
     "brick": (brick, 32, "briques"),
     "plaster_timber": (plaster_timber, 64, "colombage"),
     "roof_teal": (roof_teal, 32, "toit de tuiles bleu-vert"),
@@ -294,6 +213,164 @@ def bark(seed: int, size: int = 32) -> Channels:
 
 REGISTRY["leaves"] = (leaves, 32, "feuillage")
 REGISTRY["bark"] = (bark, 32, "écorce")
-for _n in ("grass", "grass_flowers", "grass_dry", "dirt", "sand"):          # 64 px = 2 unités : moins de répétition visible
-    _f, _s, _d = REGISTRY[_n]
-    REGISTRY[_n] = (_f, 64, _d)
+
+
+# ======================================================================================================================
+# Génération v2 : pixel art structuré. Principes : palettes courtes, lumière unique venant du haut-gauche, amas de pixels
+# (pas de bruit pixel par pixel), dégradés par tramage ordonné (Bayer), contours sombres, détails posés à la main (brins, cailloux, joints).
+# ======================================================================================================================
+
+_BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+
+def _bayer(size: int) -> np.ndarray:
+    return np.tile(_BAYER4, (size // 4 + 1, size // 4 + 1))[:size, :size]
+
+
+def _dither(t: np.ndarray, lo: int, hi: int) -> np.ndarray:
+    """Indice de palette entre lo et hi par tramage ordonné d'un champ continu t dans [0, 1] (transitions pixel art)."""
+    size = t.shape[0]
+    v = lo + t * (hi - lo)
+    return np.clip(np.floor(v + _bayer(size) - .5 + .5), lo, hi).astype(int)
+
+
+def _poisson(g: np.random.Generator, size: int, min_dist: float, tries: int = 400) -> list[tuple[int, int]]:
+    pts: list[tuple[int, int]] = []
+    for _ in range(tries):
+        x, y = int(g.integers(size)), int(g.integers(size))
+        ok = True
+        for px, py in pts:
+            dx, dy = min(abs(x - px), size - abs(x - px)), min(abs(y - py), size - abs(y - py))
+            if dx * dx + dy * dy < min_dist * min_dist:
+                ok = False
+                break
+        if ok:
+            pts.append((x, y))
+    return pts
+
+
+def _put(a: np.ndarray, x: int, y: int, v) -> None:
+    a[y % a.shape[0], x % a.shape[1]] = v
+
+
+GRASS2 = ramp("#264c2c", "#33603a", "#437640", "#568c48", "#71a654")
+DIRT2 = ramp("#463226", "#5c4232", "#765640", "#926f52", "#b08c68")
+SAND2 = ramp("#b8966a", "#d2b484", "#e4ca9a", "#f0dcae", "#fbefca")
+STONE2 = ramp("#2e2a36", "#454050", "#5e5864", "#7a737a", "#9a929a", "#bab2b0")
+CLIFF2 = ramp("#2a232c", "#3e3338", "#574743", "#705d55", "#8c7768", "#a8927e")
+
+
+def _stroke(alb, h, x, y, ln, lean, cols):
+    for j in range(ln):
+        _put(alb, x + (lean if j >= ln // 2 else 0), y - j, cols[min(len(cols) - 1, j * len(cols) // ln)])
+        h[(y - j) % h.shape[0], (x + (lean if j >= ln // 2 else 0)) % h.shape[1]] = min(1.0, .35 + .12 * j)
+
+
+def grass_v2(seed: int, size: int = 64, flowers: bool = False, dry: bool = False) -> Channels:
+    g = rng(seed, "grass_v2", str(flowers), str(dry))
+    pal = np.array([[int(c * .92 + (30 if dry else 0)), int(c2 * .96), int(c3 * (.7 if dry else 1))] for c, c2, c3 in GRASS2], np.uint8) if dry else GRASS2
+    low = fbm(g, size, 2, 2)
+    alb = pal[_dither(np.clip(.25 + low * .75, 0, 1), 1, 3)].copy()
+    h = low * .3
+    for (x, y) in _poisson(g, size, 6.6):                      # touffes : 3 à 5 brins en éventail, ombre à la base, pointe claire
+        n = int(g.integers(3, 6))
+        for k in range(n):
+            ox = k - n // 2
+            ln = int(g.integers(3, 7)) - abs(ox)
+            if ln < 2:
+                continue
+            _stroke(alb, h, x + ox, y, ln, int(np.sign(ox)), [pal[0], pal[3], pal[4]] if ln > 3 else [pal[1], pal[4]])
+        _put(alb, x + 1, y + 1, pal[0])
+    if flowers:
+        for (x, y) in _poisson(g, size, 11)[:7]:
+            col = [(250, 250, 240), (250, 214, 84), (240, 140, 180), (170, 170, 250)][int(g.integers(4))]
+            _put(alb, x, y - 3, col); _put(alb, x - 1, y - 3, col); _put(alb, x, y - 2, (60, 100, 60)); _put(alb, x, y - 1, pal[1])
+    return Channels(alb, np.clip(h, 0, 1), np.full((size, size), .95), normal_strength=1.1)
+
+
+def dirt_v2(seed: int, size: int = 32) -> Channels:
+    g = rng(seed, "dirt_v2")
+    low = fbm(g, size, 3, 2)
+    alb = DIRT2[_dither(np.clip(.1 + low * .9, 0, 1), 1, 3)].copy()
+    h = low * .5
+    for (x, y) in _poisson(g, size, 6.5):                      # cailloux : lumière en haut à gauche, ombre en bas à droite
+        w = int(g.integers(2, 4))
+        for dx in range(w):
+            _put(alb, x + dx, y, DIRT2[4]); h[y % size, (x + dx) % size] = 1
+            _put(alb, x + dx, y + 1, DIRT2[2]); h[(y + 1) % size, (x + dx) % size] = .8
+        _put(alb, x + w, y + 1, DIRT2[0]); _put(alb, x + 1, y + 2, DIRT2[0])
+    for _ in range(size // 2):
+        _put(alb, int(g.integers(size)), int(g.integers(size)), DIRT2[0])
+    return Channels(alb, np.clip(h, 0, 1), np.full((size, size), .93), normal_strength=2.0)
+
+
+def sand_v2(seed: int, size: int = 32) -> Channels:
+    g = rng(seed, "sand_v2")
+    n = fbm(g, size, 2, 2)
+    yy = (np.arange(size)[:, None] + n * 9) % 8
+    alb = SAND2[np.clip(np.where(yy < 1, 4, np.where(yy < 2, 3, np.where(yy < 5, 2, np.where(yy < 6, 1, 2)))), 0, 4)].copy()
+    h = np.where(yy < 2, 1.0, np.where(yy < 6, .4, .1)) * np.ones((size, size))
+    for _ in range(size):
+        _put(alb, int(g.integers(size)), int(g.integers(size)), SAND2[0])
+    return Channels(alb, h, np.full((size, size), .9), normal_strength=1.4)
+
+
+def cobble_v2(seed: int, size: int = 32, cells: int = 4) -> Channels:
+    g = rng(seed, "cobble_v2")
+    d1, d2, ident, ox, oy = _voronoi(g, size, cells)
+    tone = (g.random(cells * cells) * 2.2 + 1.8)[ident]                 # teinte de base de chaque pierre : 1,8 à 4
+    edge = d2 - d1
+    r = size / cells / 2
+    light = -(ox + oy) / (r * 1.4)                                      # > 0 : face tournée vers le haut-gauche
+    idx = np.floor(tone + np.where(edge < 3.2, np.clip(light, -1, 1) * 1.2, 0)).astype(int)
+    idx = np.clip(idx, 0, 5)
+    alb = STONE2[idx].copy()
+    alb[edge < 1.6] = STONE2[0]                                         # joint
+    for k in range(cells * cells):                                      # éclats clairs sur chaque pierre
+        m = np.argwhere((ident == k) & (edge > 3))
+        if len(m):
+            for _ in range(2):
+                y, x = m[int(g.integers(len(m)))]
+                alb[y, x] = STONE2[min(5, int(tone[y, x]) + 2)]
+    h = np.clip(edge / 5.0, 0, 1)
+    return Channels(alb, h, np.where(edge < 1.6, 1.0, .8), normal_strength=2.6)
+
+
+
+
+REGISTRY["grass"] = (grass_v2, 64, "herbe")
+REGISTRY["grass_flowers"] = (lambda seed, size=64: grass_v2(seed, size, flowers=True), 64, "herbe fleurie")
+REGISTRY["grass_dry"] = (lambda seed, size=64: grass_v2(seed, size, dry=True), 64, "herbe sèche")
+REGISTRY["dirt"] = (dirt_v2, 32, "terre")
+REGISTRY["sand"] = (sand_v2, 32, "sable")
+REGISTRY["cobble"] = (cobble_v2, 32, "pavés")
+
+
+def _chunks(seed: int, tag: str, pal: np.ndarray, size: int, cells: int, squash: float) -> Channels:
+    """Blocs irréguliers éclairés par le haut-gauche ; squash < 1 les étire à l'horizontale (strates)."""
+    g = rng(seed, tag)
+    d1, d2, ident, ox, oy = _voronoi(g, size, cells)
+    # distance anisotrope : on recalcule sur des offsets étirés pour des blocs plus larges que hauts
+    d1b = np.hypot(ox * squash, oy)
+    tone = (g.random(cells * cells) * 2.0 + 1.6)[ident]
+    edge = (d2 - d1)
+    r = size / cells / 2
+    light = -(ox * .6 + oy) / (r * 1.2)
+    idx = np.clip(np.floor(tone + np.where(edge < 3.4, np.clip(light, -1, 1) * 1.3, 0)), 0, len(pal) - 1).astype(int)
+    alb = pal[idx].copy()
+    alb[edge < 1.5] = pal[0]
+    for k in range(cells * cells):
+        m = np.argwhere((ident == k) & (edge > 3))
+        if len(m):
+            for _ in range(3):
+                y, x = m[int(g.integers(len(m)))]
+                alb[y, x] = pal[min(len(pal) - 1, int(tone[y, x]) + 2)]
+    del d1b
+    return Channels(alb, np.clip(edge / 5, 0, 1), np.where(edge < 1.5, 1.0, .85), normal_strength=2.6)
+
+
+def cliff_v3(seed: int, size: int = 32) -> Channels:
+    return _chunks(seed, "cliff_v3", CLIFF2, size, 3, .6)
+
+
+REGISTRY["cliff"] = (cliff_v3, 32, "falaise")

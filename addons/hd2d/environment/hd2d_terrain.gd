@@ -87,7 +87,7 @@ func _tint(x: float, z: float) -> Color:
 func _cell(x: int, z: int) -> void:
 	var h := heights[z * width + x]
 	var kind := kinds[z * width + x]
-	var st := _st("top:" + kind)
+	var st := _st("top")
 	var a := Vector3(x, h, z)
 	var b := Vector3(x + 1, h, z)
 	var c := Vector3(x + 1, h, z + 1)

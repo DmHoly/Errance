@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — Direction artistique
+- Scène de référence composée à la main (premier plan, plan intermédiaire, arrière-plan) à la place de la sandbox générique ; carte 48 x 56 avec terrasses étagées, chaumière, clôture, tonneaux, caisses, lanternes.
+- Caméra plus cinématographique : inclinaison 22°, FOV 24°, distance 16.
+- Textures refaites en pixel art structuré (herbe, terre, sable, pavés, falaise) ; palettes plus sourdes.
+- Shader `terrain_splat` : transitions organiques entre matériaux (frontières déformées, tramées ou cernées) ; fin des cellules rectangulaires.
+- Végétation multicouche en sprites pixel art (feuillus, pins, buissons, fougères, herbes hautes, fleurs, champignons), distribution par bruit (bosquets, clairières), ombres portées du soleil.
+- Géométrie : maisons (toit épais, faîtière, porte encadrée, fenêtres à volets, cheminée), rochers anguleux, tonneaux, caisses, clôtures.
+- Atmosphère réduite (brouillard, bloom, vignettage, particules) ; presets jour/crépuscule/nuit révisés ; flou de profondeur plus discret.
+- Correction : les lanternes projetaient des ombres carrées (leur propre structure bloquait la lampe) ; ombres ponctuelles désactivées.
+
 ## 0.1.1
 - Shader de vent pour touffes et fleurs (`foliage.gdshader`, billboard vertical, base fixe).
 - Profondeur de champ renforcée (flou proche et lointain visibles, héros net), caméra plus haute (44°) et zoom 1,25.

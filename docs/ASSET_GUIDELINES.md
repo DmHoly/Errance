@@ -3,7 +3,10 @@
 - **Densité** : 32 texels par unité du monde. Un matériau de N px couvre N/32 unités (`world_size` dans `material.json`).
 - **Résolutions autorisées** : 16, 32, 64, 128 px, carrées. 64 px pour les grandes surfaces répétées (herbe, terre, sable, colombage) afin de limiter la répétition visible.
 - **Palettes** : rampes de 4 à 6 couleurs par matériau, jamais interpolées (`apply_ramp`). Maximum 64 couleurs par albedo (vérifié par `validate`).
-- **Pas de textures HD pixelisées** : chaque texture est dessinée à sa résolution réelle (bruit, Voronoï, motifs).
+- **Pas de textures HD pixelisées** : chaque texture est dessinée à sa résolution réelle.
+- **Pixel art structuré, pas du bruit** : lumière unique venant du haut-gauche, amas de pixels (touffes de 3 à 5 brins, cailloux avec reflet et ombre, pierres avec arête claire et joint sombre), dégradés par tramage ordonné (Bayer) uniquement aux transitions, contour sombre sélectif. Le bruit ne sert qu'à décider *où* placer les motifs, jamais à colorer un pixel isolé.
+- **Végétation en sprites** (`tools/asset_factory/sprites/vegetation.py`) : volumes éclairés par sphères quantifiées sur une rampe de 6 tons, billboard vertical, ombre portée du soleil par le quad (la transparence est respectée).
+- **Transitions de matériaux** : jamais de bord de cellule visible. Le shader `terrain_splat` déforme la frontière (bruit quantifié au texel), la trame (herbe/terre/sable) ou la cerne d'un liseré (pavés).
 - **Height maps** : calculées par le générateur à partir de la géométrie du motif (joints, cailloux, strates), pas par conversion en gris de l'albedo. Les normales en dérivent (différences finies, raccord périodique).
 - **Meshes** : GLB, ombrage plat, UV en unités du monde, nœuds nommés par matériau (`walls`, `roof`, `base`, `wood`, `glow`, `leaves`, `trunk`). Rochers, arbres, cristaux utilisent un mappage triplanaire.
 - **Sprites** : feuilles de cellules régulières, fond transparent, filtrage Nearest, pieds alignés sur le bas (`foot_px`).

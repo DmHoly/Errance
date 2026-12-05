@@ -1,4 +1,4 @@
-# À faire (phase 1 → 2)
+# À faire
 
 Constaté sur les captures, non résolu :
 - Terrain trop « en blocs » : falaises de terre en bandes continues, bords de mare anguleux. Adoucir (biseaux, coins arrondis) tout en gardant la lisibilité.
@@ -11,3 +11,13 @@ Constaté sur les captures, non résolu :
 - Performances : un seul profil de qualité, une seule machine, pas de mesure CPU.
 - Absents : hologrammes, dissolution, distorsion thermique, matériaux émissifs animés, `HD2DMaterialProfile`, `HD2DBiomeProfile`, import/export JSON testé côté Godot, tests Godot automatisés.
 - Dossier `assets/audio/` et `docs/LORE.md` conservés de l'ancien prototype ; pas encore reliés.
+
+## Direction artistique (après la passe 0.2.0)
+- Falaises/terrasses : le soubassement en pierre ressemble à un mur de soutènement ; ajouter dévers herbeux, mousse, éboulis.
+- Rochers : enveloppes convexes mieux, mais encore un peu « blocs » ; ajouter mousse et variations de teinte.
+- Arbres : 4 silhouettes de feuillus et 3 pins, formes encore répétitives ; ajouter troncs tordus, souches, branches, arbres morts.
+- Ciel et arrière-plan lointain : le ciel est un dégradé uni ; ajouter montagnes/collines lointaines et nuages en couches.
+- Eau : la mare du premier plan n'est pas visible depuis le cadrage de départ ; la recomposer.
+- Héros : toujours 23 px, provisoire ; l'échelle de la scène est calée dessus.
+- Crépuscule : encore sombre ; chercher plus de contraste chaud/froid.
+- Pas de rendu de comparaison automatisé (les comparaisons sont visuelles, sur captures réelles).

@@ -3,10 +3,12 @@
 Framework de rendu **HD-2D** (esprit Octopath Traveler / Triangle Strategy) : monde 3D simple, textures pixel art basse résolution, personnages en sprites 2D,
 éclairage et post-traitement haute définition. Le jeu *Errance* (voir `docs/LORE.md`) s'appuiera dessus ; le framework, lui, est indépendant de l'univers.
 
-![Jour](docs/captures/jour.png)
-![Village au crépuscule](docs/captures/village_crepuscule.png)
-![Mare à l'aube](docs/captures/mare_aube.png)
+![Départ sur le chemin](docs/captures/depart_chemin.png)
+![Jour devant la chaumière](docs/captures/jour.png)
+![Crépuscule](docs/captures/village_crepuscule.png)
 ![Nuit](docs/captures/nuit.png)
+
+![Avant / après](docs/captures/comparaison_avant_apres.png)
 
 *Captures réelles du moteur (Godot 4.7.2, Forward+, 1920×1080), produites par `HD2DCapture`.*
 

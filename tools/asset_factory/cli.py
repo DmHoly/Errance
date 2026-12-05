@@ -60,8 +60,8 @@ def _generate(kind: str, what: str, seed: int, size: int | None) -> int:
                 return 2
             print("mesh", fn(seed))
     else:
-        from .sprites.props import tufts
-        for p in tufts(seed):
+        from .sprites.vegetation import build_all as veg
+        for p in veg(seed):
             print("sprites", p)
     return 0
 

@@ -67,39 +67,120 @@ def _export(name: str, parts: dict[str, trimesh.Trimesh], seed: int, config: dic
     return out
 
 
-def house(seed: int, w: float = 4.0, d: float = 3.0, h: float = 2.4, roof_h: float = 1.5, name: str | None = None) -> Path:
-    """Maison à colombage : socle de pierre, murs (plâtre/poutres), toit à deux pans, porte et fenêtres émissives, cheminée."""
-    g = rng(seed, "house")
-    plinth_h, over = .35, .35
+def _extend(dst: MeshBuilder, src: MeshBuilder, yaw: float, offset) -> None:
+    """Ajoute src à dst après rotation autour de Y (radians) et translation."""
+    c, s_ = np.cos(yaw), np.sin(yaw)
+    base = len(dst.v)
+    for v in src.v:
+        dst.v.append(np.array([v[0] * c + v[2] * s_, v[1], -v[0] * s_ + v[2] * c]) + np.asarray(offset))
+    dst.uv.extend(src.uv)
+    dst.f.extend((base + i, base + j, base + k) for i, j, k in src.f)
+
+
+def _window(wood: MeshBuilder, glow: MeshBuilder, cx: float, cy: float, z: float, yaw: float, origin, ww: float = .62, wh: float = .66) -> None:
+    """Fenêtre à croisillons : vitre émissive en retrait, cadre, appui, deux volets. Construite face à +z puis orientée."""
+    wl, gl = MeshBuilder(), MeshBuilder()
+    t = .07
+    _box(gl, (cx - ww / 2, cy - wh / 2, z), (cx + ww / 2, cy + wh / 2, z + .03), 1.0, skip=("-z",))
+    _box(wl, (cx - ww / 2 - t, cy + wh / 2, z), (cx + ww / 2 + t, cy + wh / 2 + t, z + .09), 1.0)
+    _box(wl, (cx - ww / 2 - t, cy - wh / 2 - t, z), (cx + ww / 2 + t, cy - wh / 2, z + .09), 1.0)
+    _box(wl, (cx - ww / 2 - t, cy - wh / 2, z), (cx - ww / 2, cy + wh / 2, z + .09), 1.0)
+    _box(wl, (cx + ww / 2, cy - wh / 2, z), (cx + ww / 2 + t, cy + wh / 2, z + .09), 1.0)
+    _box(wl, (cx - .02, cy - wh / 2, z), (cx + .02, cy + wh / 2, z + .08), 1.0)
+    _box(wl, (cx - ww / 2, cy - .02, z), (cx + ww / 2, cy + .02, z + .08), 1.0)
+    _box(wl, (cx - ww / 2 - .13, cy - wh / 2 - .13, z), (cx + ww / 2 + .13, cy - wh / 2 - t, z + .16), 1.0)     # appui
+    for sx in (-1, 1):                                                                                          # volets
+        x0 = cx + sx * (ww / 2 + t)
+        _box(wl, (min(x0, x0 + sx * ww * .5), cy - wh / 2 - t, z), (max(x0, x0 + sx * ww * .5), cy + wh / 2 + t, z + .05), 1.0)
+    _extend(wood, wl, yaw, origin)
+    _extend(glow, gl, yaw, origin)
+
+
+def _slab(b: MeshBuilder, top: list, thick_dir: np.ndarray, thick: float, uv_top: list) -> None:
+    """Dalle épaisse à partir d'un quad supérieur et d'une direction d'épaisseur (toit à rive visible)."""
+    bot = [np.asarray(p, float) - thick_dir * thick for p in top]
+    centre = (sum(np.asarray(p, float) for p in top) + sum(bot)) / 8
+    n = thick_dir / np.linalg.norm(thick_dir)
+    b.quad(top, uv_top, n)
+    b.quad(bot[::-1], uv_top[::-1], -n)
+    for i in range(4):
+        j = (i + 1) % 4
+        q = [top[i], top[j], bot[j], bot[i]]
+        out = (sum(np.asarray(p, float) for p in q) / 4) - centre
+        b.quad(q, [(q[k][0] + q[k][2], q[k][1]) for k in range(4)], out)
+
+
+def house(seed: int, w: float = 4.0, d: float = 3.0, h: float = 2.4, roof_h: float = 1.6, name: str | None = None) -> Path:
+    """Maison à colombage : socle et marche de pierre, murs, pignons, toit épais à débord, faîtière, porte encadrée,
+    fenêtres à volets (façade et pignons), cheminée."""
     walls, base, roof, wood, glow = (MeshBuilder() for _ in range(5))
+    plinth_h, over, thick = .35, .42, .11
     hw, hd = w / 2, d / 2
-    _box(base, (-hw - .08, 0, -hd - .08), (hw + .08, plinth_h, hd + .08), 1.0)
-    _box(walls, (-hw, plinth_h, -hd), (hw, plinth_h + h, hd), 1.0, skip=("-y", "+y"))
     top = plinth_h + h
     ridge = top + roof_h
-    # pignons (triangles de mur sur +x et -x)
-    for sx in (1, -1):
-        walls.tri([(sx * hw, top, -hd), (sx * hw, top, hd), (sx * hw, ridge, 0)],
-                  [(-hd, 1 - top), (hd, 1 - top), (0, 1 - ridge)], np.array([sx, 0, 0]))
-    # toit : deux pans débordants
-    run = np.hypot(hd + over, roof_h * (hd + over) / hd)
-    for sz in (1, -1):
-        zo = sz * (hd + over)
-        ye = top - roof_h * over / hd
-        p = [(-hw - over, ye, zo), (hw + over, ye, zo), (hw + over, ridge, 0), (-hw - over, ridge, 0)]
-        uv = [(0, 0), (w + 2 * over, 0), (w + 2 * over, run), (0, run)]
-        roof.quad(p, [(u, 1 - v) for u, v in uv], np.array([0, 1, sz * .6]))
-    # porte et fenêtres sur la façade +z
-    _box(wood, (-.45, plinth_h, hd), (.45, plinth_h + 1.55, hd + .06), 1.0)
-    for wx in (-1.35, 1.35):
-        if abs(wx) < hw - .5:
-            _box(glow, (wx - .3, plinth_h + 1.0, hd), (wx + .3, plinth_h + 1.6, hd + .05), 1.0)
-            _box(wood, (wx - .38, plinth_h + .95, hd), (wx + .38, plinth_h + 1.0, hd + .09), 1.0)
-    # cheminée
-    cx = hw * .45
-    _box(base, (cx - .25, top, -.25), (cx + .25, ridge + .5, .25), 1.0, skip=("-y",))
+    _box(base, (-hw - .08, 0, -hd - .08), (hw + .08, plinth_h, hd + .08), 1.0)
+    _box(base, (-.75, 0, hd + .08), (.75, .17, hd + .5), 1.0)                       # marche
+    _box(walls, (-hw, plinth_h, -hd), (hw, top, hd), 1.0, skip=("-y", "+y"))
+    for sx in (1, -1):                                                              # pignons
+        walls.tri([(sx * hw, top, -hd), (sx * hw, top, hd), (sx * hw, ridge, 0)], [(-hd, 1 - top), (hd, 1 - top), (0, 1 - ridge)], np.array([sx, 0, 0]))
+    slope = np.arctan2(roof_h, hd)
+    for sz in (1, -1):                                                              # deux pans épais
+        ez = sz * (hd + over)
+        ye = top - np.tan(slope) * over
+        a, b_ = (-hw - over, ye, ez), (hw + over, ye, ez)
+        c_, d_ = (hw + over, ridge + .06, 0), (-hw - over, ridge + .06, 0)
+        n = np.cross(np.subtract(b_, a), np.subtract(d_, a))
+        n = n if n[1] > 0 else -n
+        run = float(np.linalg.norm(np.subtract(d_, a)))
+        _slab(roof, [a, b_, c_, d_], n / np.linalg.norm(n), thick, [(0, 1), (w + 2 * over, 1), (w + 2 * over, 1 - run), (0, 1 - run)])
+    _box(wood, (-hw - over - .05, ridge, -.13), (hw + over + .05, ridge + .17, .13), 1.0)      # faîtière
+    # porte encadrée (façade +z)
+    _box(wood, (-.4, plinth_h, hd), (.4, plinth_h + 1.45, hd + .05), 1.0)
+    _box(base, (-.55, plinth_h, hd), (-.4, plinth_h + 1.62, hd + .1), 1.0)
+    _box(base, (.4, plinth_h, hd), (.55, plinth_h + 1.62, hd + .1), 1.0)
+    _box(base, (-.62, plinth_h + 1.45, hd), (.62, plinth_h + 1.62, hd + .12), 1.0)
+    _box(wood, (.22, plinth_h + .7, hd + .05), (.3, plinth_h + .78, hd + .09), 1.0)           # poignée
+    wy = plinth_h + 1.15
+    for wx in (-1, 1):
+        if hw > 1.8:
+            _window(wood, glow, wx * min(hw - .8, 1.4), wy, hd, 0.0, (0, 0, 0))
+    for sx in (1, -1):                                                              # fenêtre de pignon
+        _window(wood, glow, 0, wy, 0, np.pi / 2 if sx > 0 else -np.pi / 2, (sx * hw, 0, 0))
+    cx = hw * .5                                                                    # cheminée
+    _box(base, (cx - .26, top - .3, -.26), (cx + .26, ridge + .55, .26), 1.0, skip=("-y",))
+    _box(base, (cx - .34, ridge + .55, -.34), (cx + .34, ridge + .68, .34), 1.0)
     return _export(name or f"house_{seed}", {"base": base.mesh(), "walls": walls.mesh(), "roof": roof.mesh(), "wood": wood.mesh(), "glow": glow.mesh()},
                    seed, {"w": w, "d": d, "h": h, "roof_h": roof_h})
+
+
+def barrel(seed: int = 1, name: str = "barrel") -> Path:
+    cyl = trimesh.creation.cylinder(radius=.28, height=.7, sections=8)
+    v = cyl.vertices @ np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]).T
+    bulge = 1 + .12 * (1 - np.abs(v[:, 1]) / .35) ** 2 * (np.abs(v[:, 1]) < .34)
+    v = np.stack([v[:, 0] * bulge, v[:, 1] + .35, v[:, 2] * bulge], 1)
+    body = trimesh.Trimesh(v, cyl.faces, process=False)
+    bands = MeshBuilder()
+    _box(bands, (-.01, .17, -.01), (.01, .2, .01), 1.0)
+    return _export(name, {"wood": _flat(body), "base": bands.mesh()}, seed, {})
+
+
+def crate(seed: int = 1, name: str = "crate") -> Path:
+    wood, trim = MeshBuilder(), MeshBuilder()
+    _box(wood, (-.32, 0, -.32), (.32, .62, .32), 1.0)
+    for y0, y1 in ((0, .08), (.54, .62)):
+        _box(trim, (-.34, y0, -.34), (.34, y1, .34), 1.0)
+    for sx in (-.34, .26):
+        _box(trim, (sx, 0, -.34), (sx + .08, .62, .34), 1.0)
+    return _export(name, {"wood": wood.mesh(), "base": trim.mesh()}, seed, {})
+
+
+def fence(seed: int = 1, length: float = 2.0, name: str = "fence") -> Path:
+    wood = MeshBuilder()
+    for x in (-length / 2, 0.0, length / 2):
+        _box(wood, (x - .06, 0, -.06), (x + .06, .78, .06), 1.0)
+    for y in (.3, .6):
+        _box(wood, (-length / 2, y, -.03), (length / 2, y + .1, .03), 1.0)
+    return _export(name, {"wood": wood.mesh()}, seed, {"length": length})
 
 
 def _blob(g: np.random.Generator, center, radius, squash=.8, sub: int = 2, jitter: float = .22) -> trimesh.Trimesh:
@@ -120,11 +201,22 @@ def _flat(m: trimesh.Trimesh, uv_planar: bool = False) -> trimesh.Trimesh:
     return out
 
 
+def _hull_rock(g: np.random.Generator, center, size: float, flat: float, n: int = 14) -> trimesh.Trimesh:
+    """Enveloppe convexe de points aléatoires : facettes planes et arêtes nettes, comme un rocher taillé à gros traits."""
+    pts = g.normal(size=(n, 3))
+    pts /= np.linalg.norm(pts, axis=1, keepdims=True)
+    pts *= (.75 + .5 * g.random((n, 1))) * size
+    pts[:, 1] = np.abs(pts[:, 1]) * flat                                # base plate, sommet bas
+    pts[:, 1] = np.where(pts[:, 1] < .08 * size, 0.0, pts[:, 1])
+    h = trimesh.convex.convex_hull(pts)
+    return trimesh.Trimesh(h.vertices + np.asarray(center), h.faces, process=False)
+
+
 def rock(seed: int, size: float = 1.0, name: str | None = None) -> Path:
     g = rng(seed, "rock")
-    parts = [_blob(g, (0, size * .32, 0), size * .75, .62, 2, .5)]
+    parts = [_hull_rock(g, (0, -.05 * size, 0), size * .8, 1.5)]
     for _ in range(int(g.integers(1, 3))):
-        parts.append(_blob(g, (g.uniform(-.6, .6) * size, size * .15, g.uniform(-.6, .6) * size), size * g.uniform(.3, .5), .6, 1, .4))
+        parts.append(_hull_rock(g, (g.uniform(-.7, .7) * size, -.05 * size, g.uniform(-.7, .7) * size), size * g.uniform(.3, .5), 1.3, 10))
     return _export(name or f"rock_{seed}", {"rock": _flat(trimesh.util.concatenate(parts))}, seed, {"size": size})
 
 
@@ -187,9 +279,9 @@ def lantern_post(seed: int = 1, name: str = "lantern") -> Path:
 
 
 def build_all(seed: int = 42) -> list[Path]:
-    out = [house(seed + 1, 4.4, 3.0, 2.4, 1.5, "house_a"), house(seed + 2, 3.4, 3.0, 2.2, 1.3, "house_b"), house(seed + 3, 5.4, 3.4, 2.6, 1.7, "house_c")]
+    out = [house(seed + 1, 4.4, 3.0, 2.4, 1.6, "house_a"), house(seed + 2, 3.4, 3.0, 2.2, 1.4, "house_b"), house(seed + 3, 5.4, 3.4, 2.6, 1.8, "house_c")]
     out += [tree(seed + i, 3.2 + .4 * (i % 3), f"tree_{i}") for i in range(4)]
     out += [pine(seed + 10 + i, 4.2 + .5 * i, f"pine_{i}") for i in range(3)]
     out += [rock(seed + 20 + i, .8 + .35 * i, f"rock_{i}") for i in range(4)]
-    out += [crystal_cluster(seed + 30, "crystal_a"), lantern_post(seed)]
+    out += [crystal_cluster(seed + 30, "crystal_a"), lantern_post(seed), barrel(seed), crate(seed), fence(seed)]
     return out

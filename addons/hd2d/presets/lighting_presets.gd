@@ -11,20 +11,20 @@ static func make(id: String) -> HD2DLightingProfile:
 		"day":
 			pass
 		"dawn":
-			p.sun_color = Color("ffb98a"); p.sun_energy = 1.25; p.sun_elevation_deg = 12.0; p.sun_azimuth_deg = -80.0
-			p.ambient_color = Color("b0a0c8"); p.ambient_energy = 0.55
-			p.sky_top = Color("5b6cae"); p.sky_horizon = Color("ffc9a0"); p.fog_color = Color("f0c8b4"); p.volumetric_albedo = Color("ffd8c0")
-			p.volumetric_fog_energy = 1.8; p.emission_boost = 1.0
+			p.sun_color = Color("ffc08c"); p.sun_energy = 1.2; p.sun_elevation_deg = 11.0; p.sun_azimuth_deg = -70.0
+			p.ambient_color = Color("9a90c0"); p.ambient_energy = 0.55
+			p.sky_top = Color("6478b4"); p.sky_horizon = Color("f6c8a8"); p.fog_color = Color("e4c4b4"); p.volumetric_albedo = Color("ffd8c0")
+			p.volumetric_fog_energy = 1.4; p.emission_boost = 1.0
 		"dusk":
-			p.sun_color = Color("ff8a4c"); p.sun_energy = 1.1; p.sun_elevation_deg = 9.0; p.sun_azimuth_deg = 95.0
-			p.ambient_color = Color("8a78b8"); p.ambient_energy = 0.5; p.local_lights = 0.55
-			p.sky_top = Color("3c3c7c"); p.sky_horizon = Color("e8a888"); p.fog_color = Color("c89484"); p.volumetric_albedo = Color("ffc0a0")
-			p.volumetric_fog_energy = 2.0; p.emission_boost = 1.4
+			p.sun_color = Color("ff9a58"); p.sun_energy = 1.6; p.sun_elevation_deg = 8.0; p.sun_azimuth_deg = 70.0
+			p.ambient_color = Color("7a70b0"); p.ambient_energy = 0.66; p.local_lights = 0.6
+			p.sky_top = Color("34386e"); p.sky_horizon = Color("f0a888"); p.fog_color = Color("b48ca0"); p.volumetric_albedo = Color("ffb898")
+			p.volumetric_fog_energy = 1.3; p.emission_boost = 1.4
 		"night":
-			p.sun_color = Color("9cb4ff"); p.sun_energy = 0.5; p.sun_elevation_deg = 42.0; p.sun_azimuth_deg = 140.0
-			p.ambient_color = Color("3c4e98"); p.ambient_energy = 0.8; p.local_lights = 1.0
-			p.sky_top = Color("070b24"); p.sky_horizon = Color("1c2858"); p.fog_color = Color("1a2450"); p.volumetric_albedo = Color("6078c8")
-			p.volumetric_fog_energy = 1.4; p.emission_boost = 2.6
+			p.sun_color = Color("9cb8ff"); p.sun_energy = 0.55; p.sun_elevation_deg = 40.0; p.sun_azimuth_deg = -50.0
+			p.ambient_color = Color("34469a"); p.ambient_energy = 0.7; p.local_lights = 1.0
+			p.sky_top = Color("0a1030"); p.sky_horizon = Color("27386c"); p.fog_color = Color("202c60"); p.volumetric_albedo = Color("6078c8")
+			p.volumetric_fog_energy = 1.0; p.emission_boost = 2.4
 		"interior":
 			p.sun_energy = 0.0; p.sun_shadows = false
 			p.ambient_color = Color("c8a880"); p.ambient_energy = 0.9; p.local_lights = 1.0

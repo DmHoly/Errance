@@ -1,5 +1,21 @@
 {
  "assets": {
+  "mesh/barrel": {
+   "config": {},
+   "files": {
+    "assets/meshes/barrel.glb": "820390ee0e05f558"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
+  "mesh/crate": {
+   "config": {},
+   "files": {
+    "assets/meshes/crate.glb": "b3278175417cfdd7"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "mesh/crystal_a": {
    "config": {},
    "files": {
@@ -8,15 +24,25 @@
    "generator_version": "0.1.0",
    "seed": 72
   },
+  "mesh/fence": {
+   "config": {
+    "length": 2.0
+   },
+   "files": {
+    "assets/meshes/fence.glb": "1b4e7751c7b489de"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "mesh/house_a": {
    "config": {
     "d": 3.0,
     "h": 2.4,
-    "roof_h": 1.5,
+    "roof_h": 1.6,
     "w": 4.4
    },
    "files": {
-    "assets/meshes/house_a.glb": "57e1beedff85b425"
+    "assets/meshes/house_a.glb": "84ced9b39cdc7213"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -25,11 +51,11 @@
    "config": {
     "d": 3.0,
     "h": 2.2,
-    "roof_h": 1.3,
+    "roof_h": 1.4,
     "w": 3.4
    },
    "files": {
-    "assets/meshes/house_b.glb": "124b3fa50ee14c9d"
+    "assets/meshes/house_b.glb": "e642b18e3ec32722"
    },
    "generator_version": "0.1.0",
    "seed": 44
@@ -38,11 +64,11 @@
    "config": {
     "d": 3.4,
     "h": 2.6,
-    "roof_h": 1.7,
+    "roof_h": 1.8,
     "w": 5.4
    },
    "files": {
-    "assets/meshes/house_c.glb": "818e0ec25473ff8a"
+    "assets/meshes/house_c.glb": "8ef936d713e5e08a"
    },
    "generator_version": "0.1.0",
    "seed": 45
@@ -90,7 +116,7 @@
     "size": 0.8
    },
    "files": {
-    "assets/meshes/rock_0.glb": "13fc815dcec58d5e"
+    "assets/meshes/rock_0.glb": "ce00f1b6be0a440e"
    },
    "generator_version": "0.1.0",
    "seed": 62
@@ -100,7 +126,7 @@
     "size": 1.15
    },
    "files": {
-    "assets/meshes/rock_1.glb": "691e1615b07f06eb"
+    "assets/meshes/rock_1.glb": "35532d63e173da9b"
    },
    "generator_version": "0.1.0",
    "seed": 63
@@ -110,7 +136,7 @@
     "size": 1.5
    },
    "files": {
-    "assets/meshes/rock_2.glb": "773a6bda361cce18"
+    "assets/meshes/rock_2.glb": "798068e6f154e4b3"
    },
    "generator_version": "0.1.0",
    "seed": 64
@@ -120,7 +146,7 @@
     "size": 1.8499999999999999
    },
    "files": {
-    "assets/meshes/rock_3.glb": "97d9f88ab775c61c"
+    "assets/meshes/rock_3.glb": "ed10fb594cb4e1f7"
    },
    "generator_version": "0.1.0",
    "seed": 65
@@ -176,6 +202,34 @@
    "generator_version": "0.1.0",
    "seed": 42
   },
+  "sprite/vegetation": {
+   "config": {
+    "count": 19
+   },
+   "files": {
+    "assets/sprites/veg/bush_0.png": "8b6ee559f248fb37",
+    "assets/sprites/veg/bush_1.png": "405358ba027d25d0",
+    "assets/sprites/veg/bush_2.png": "112a32c5e7ce7eca",
+    "assets/sprites/veg/fern_0.png": "1242e0fc2b167ecf",
+    "assets/sprites/veg/fern_1.png": "1a9239a08d2ba1b6",
+    "assets/sprites/veg/flower_0.png": "42bd7121db8e316c",
+    "assets/sprites/veg/flower_1.png": "d18122d575f16bf6",
+    "assets/sprites/veg/flower_2.png": "3550d0a2c377a0b8",
+    "assets/sprites/veg/flower_3.png": "e0b51727303c8dce",
+    "assets/sprites/veg/mushroom_0.png": "6bce6a52d411fd3e",
+    "assets/sprites/veg/pine_0.png": "621f60061201bd5f",
+    "assets/sprites/veg/pine_1.png": "0700ebb910ec206c",
+    "assets/sprites/veg/pine_2.png": "7def77d3fc0f65ca",
+    "assets/sprites/veg/tall_0.png": "6b903dabb9c0ea61",
+    "assets/sprites/veg/tall_1.png": "feef4588da688f67",
+    "assets/sprites/veg/tree_0.png": "8c793111f66d840d",
+    "assets/sprites/veg/tree_1.png": "75a36b7578be4cac",
+    "assets/sprites/veg/tree_2.png": "a13933599abcdde4",
+    "assets/sprites/veg/tree_3.png": "56093765e9727491"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "texture/bark": {
    "config": {
     "size": 32
@@ -209,11 +263,11 @@
     "size": 32
    },
    "files": {
-    "assets/textures/cliff/albedo.png": "c6b00fb97b22693b",
-    "assets/textures/cliff/height.png": "df4090ff7594636d",
+    "assets/textures/cliff/albedo.png": "2133b3460e5bbbbd",
+    "assets/textures/cliff/height.png": "9546854372c35586",
     "assets/textures/cliff/material.json": "a287fe76c2bd4da7",
-    "assets/textures/cliff/normal.png": "0bd9990ff36da5de",
-    "assets/textures/cliff/roughness.png": "2e59becde07dcf4c"
+    "assets/textures/cliff/normal.png": "1045ebd2ee797954",
+    "assets/textures/cliff/roughness.png": "91ff39618d8e46ca"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -223,11 +277,11 @@
     "size": 32
    },
    "files": {
-    "assets/textures/cobble/albedo.png": "105bcab99ccaf5b4",
-    "assets/textures/cobble/height.png": "27f3c036f526c4dd",
+    "assets/textures/cobble/albedo.png": "1e6eae83df7719b1",
+    "assets/textures/cobble/height.png": "3f9d1b2114b6a3cf",
     "assets/textures/cobble/material.json": "cf29422dc5984f9c",
-    "assets/textures/cobble/normal.png": "ccfb1d86d360b53e",
-    "assets/textures/cobble/roughness.png": "d9b732fd3614f820"
+    "assets/textures/cobble/normal.png": "9876e5f83b7104bd",
+    "assets/textures/cobble/roughness.png": "54d30529de6546d2"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -250,14 +304,14 @@
   },
   "texture/dirt": {
    "config": {
-    "size": 64
+    "size": 32
    },
    "files": {
-    "assets/textures/dirt/albedo.png": "19a65bef5167a266",
-    "assets/textures/dirt/height.png": "e5564f849a9603c8",
-    "assets/textures/dirt/material.json": "4c328deacfa03cf9",
-    "assets/textures/dirt/normal.png": "d2224f2522ed5a01",
-    "assets/textures/dirt/roughness.png": "48609a8509529fdc"
+    "assets/textures/dirt/albedo.png": "86378815d6a8a78a",
+    "assets/textures/dirt/height.png": "be3918d7cb203e37",
+    "assets/textures/dirt/material.json": "2f16e78af82b7265",
+    "assets/textures/dirt/normal.png": "08e896a9263bc6ec",
+    "assets/textures/dirt/roughness.png": "fdb76e8a826c2d1b"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -267,10 +321,10 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass/albedo.png": "60d7272d032929d3",
-    "assets/textures/grass/height.png": "89c0b63ecdfe0d6e",
+    "assets/textures/grass/albedo.png": "b5ce9f4c40c7bc8f",
+    "assets/textures/grass/height.png": "77164dbdbb2b74b3",
     "assets/textures/grass/material.json": "8db1f2414b9eff30",
-    "assets/textures/grass/normal.png": "54c30e8a7e0a5035",
+    "assets/textures/grass/normal.png": "ee248c1a7bf10227",
     "assets/textures/grass/roughness.png": "0cb317ad66d0dea9"
    },
    "generator_version": "0.1.0",
@@ -281,10 +335,10 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass_dry/albedo.png": "cd053c9a826ea7ab",
-    "assets/textures/grass_dry/height.png": "59288816e2fa3901",
+    "assets/textures/grass_dry/albedo.png": "d2cb31c15a62c90a",
+    "assets/textures/grass_dry/height.png": "26e8a8544a7da4d6",
     "assets/textures/grass_dry/material.json": "a01b009afd5e4ef2",
-    "assets/textures/grass_dry/normal.png": "e5c11280dae11609",
+    "assets/textures/grass_dry/normal.png": "a85990778df54345",
     "assets/textures/grass_dry/roughness.png": "0cb317ad66d0dea9"
    },
    "generator_version": "0.1.0",
@@ -295,10 +349,10 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass_flowers/albedo.png": "5f8c850499fdcc55",
-    "assets/textures/grass_flowers/height.png": "f6915ff4262b0ad6",
+    "assets/textures/grass_flowers/albedo.png": "cdeb2e08bcc151c9",
+    "assets/textures/grass_flowers/height.png": "17c2bd071b7862c9",
     "assets/textures/grass_flowers/material.json": "775bfafba497030c",
-    "assets/textures/grass_flowers/normal.png": "945cf74f1de6cf80",
+    "assets/textures/grass_flowers/normal.png": "9cd960b314478bb2",
     "assets/textures/grass_flowers/roughness.png": "0cb317ad66d0dea9"
    },
    "generator_version": "0.1.0",
@@ -362,14 +416,14 @@
   },
   "texture/sand": {
    "config": {
-    "size": 64
+    "size": 32
    },
    "files": {
-    "assets/textures/sand/albedo.png": "ab1b586578576c3d",
-    "assets/textures/sand/height.png": "79affca54954fcaf",
-    "assets/textures/sand/material.json": "24fadeea96b090e1",
-    "assets/textures/sand/normal.png": "c4173ca48418850b",
-    "assets/textures/sand/roughness.png": "7de49790dcddbea9"
+    "assets/textures/sand/albedo.png": "abe9be6cc66ffa01",
+    "assets/textures/sand/height.png": "16ced90952210007",
+    "assets/textures/sand/material.json": "9bb18c2310f9599c",
+    "assets/textures/sand/normal.png": "d8b3afb774e35e47",
+    "assets/textures/sand/roughness.png": "97709716b9882ddf"
    },
    "generator_version": "0.1.0",
    "seed": 42
