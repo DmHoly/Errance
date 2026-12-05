@@ -55,3 +55,7 @@ Tests : `.venv/bin/python -m pytest`. Validation des assets : `cd tools && ../.v
 
 Les sprites de personnages (`assets/characters/`) ont été générés avec FLUX.2 klein + le LoRA `svntax-dev/pixel_spritesheet_4walk_small_lora_v1`
 (provisoires, remplaçables). La musique (`assets/audio/`) vient d'ACE-Step 1.5. Textures et meshes sont procéduraux (Asset Factory).
+
+## Statut
+
+Projet de jeu vidéo en cours de développement (prototype). Le framework HD-2D est stable ; deux biomes servent de bancs d'essai : la forêt (`scenes/forest`) et une ville cyberpunk (`scenes/cyberpunk`). Une scène d'atelier d'art (`scenes/art_lab`) explore la direction artistique d'une ruelle composée à la main ; elle est encore en chantier.
