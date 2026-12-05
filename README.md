@@ -29,6 +29,16 @@ inclinaison et distance de la caméra, heure, preset d'éclairage). Le panneau e
 
 Captures en ligne de commande : `godot --path . -- --capture=captures --shots=jour:11,nuit:22 --at=20,8`.
 
+## Scène de référence : la forêt
+
+![Forêt, jour](docs/captures/foret_jour.png)
+![Forêt, heure dorée, clairière](docs/captures/foret_clairiere.png)
+![Forêt, nuit](docs/captures/foret_nuit.png)
+
+![Avant / après : hameau et forêt](docs/captures/comparaison_iter3_iter4.png)
+
+Captures réelles du moteur (1920 × 1080). Arbres : troncs en 3D + feuillage en sprites pixel art multicouches ; lumière filtrée par la canopée.
+
 ## Contenu
 
 | Dossier | Rôle |

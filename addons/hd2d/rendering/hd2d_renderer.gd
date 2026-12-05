@@ -32,6 +32,10 @@ func _ready() -> void:
 
 
 func _build_nodes() -> void:
+	if not RenderingServer.global_shader_parameter_get_list().has(&"hd2d_camera_pos"):
+		RenderingServer.global_shader_parameter_add("hd2d_camera_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 100, 0))
+	if not RenderingServer.global_shader_parameter_get_list().has(&"hd2d_focus_pos"):
+		RenderingServer.global_shader_parameter_add("hd2d_focus_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	environment = Environment.new()
 	_sky_mat = ProceduralSkyMaterial.new()
 	_sky_mat.sky_curve = 0.12
@@ -142,6 +146,7 @@ func apply_lighting() -> void:
 	sun.rotation_degrees = Vector3(-l.sun_elevation_deg, l.sun_azimuth_deg, 0.0)
 	sun.shadow_enabled = l.sun_shadows
 	sun.shadow_opacity = l.shadow_opacity
+	sun.light_volumetric_fog_energy = l.sun_volumetric_energy
 	e.ambient_light_color = l.ambient_color
 	e.ambient_light_energy = l.ambient_energy
 	e.fog_light_color = l.fog_color

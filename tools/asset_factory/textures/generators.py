@@ -470,3 +470,113 @@ REGISTRY["cobble"] = (cobble_v3, 32, "pavés irréguliers")
 REGISTRY["grass"] = (grass_v3, 64, "herbe")
 REGISTRY["grass_dry"] = (lambda seed, size=64: grass_v3(seed, size, dry=True), 64, "herbe sèche")
 REGISTRY["grass_flowers"] = (lambda seed, size=64: grass_v3(seed, size, flowers=True), 64, "herbe fleurie")
+
+
+# ======================================================================================================================
+# Forêt : sol de sous-bois (mousse, litière de feuilles), écorce structurée, écorce de bouleau.
+# ======================================================================================================================
+
+HUMUS = ramp("#1a1c14", "#262a1c", "#343a24", "#46502e")
+MOSS_F = ramp("#1e3420", "#2a4a28", "#3a6232", "#4e7e3e", "#6a9c4c")
+LITTER = ramp("#2a1c14", "#40281a", "#58381e", "#74502a", "#8e6a38")
+OLIVE = ramp("#2c3220", "#3c4426", "#50582e")
+BARK3 = ramp("#17100e", "#2a1d18", "#42302a", "#5c4538", "#7c5e4a", "#9a7a62")
+BIRCH3 = ramp("#1c1a18", "#8c887e", "#b8b4a8", "#dcd8ca", "#f0ece0")
+
+
+def _blobs(g, size: int, scale: int, thr: float, seedoff: int = 0) -> np.ndarray:
+    return fbm(g, size, scale, 3) > thr
+
+
+def moss_floor(seed: int, size: int = 64) -> Channels:
+    g = rng(seed, "moss_floor")
+    n = fbm(g, size, 3, 2)
+    alb = HUMUS[_dither(np.clip(.2 + n * .7, 0, 1), 0, 3)].copy()
+    m = fbm(g, size, 2, 3)
+    moss = m > .66
+    mt = np.clip((m - .66) * 7, 0, 1)
+    mi = _dither(.05 + mt * .75, 0, 3)
+    alb[moss] = MOSS_F[mi][moss]
+    for (x, y) in _poisson(g, size, 6.5):                                  # feuilles mortes, brindilles
+        c = LITTER[int(g.integers(1, 4))]
+        dw, dh = int(g.integers(2, 4)), int(g.integers(1, 3))
+        for dy in range(dh):
+            for dx in range(dw):
+                alb[(y + dy) % size, (x + dx) % size] = c
+    for (x, y) in _poisson(g, size, 11.0):                                 # petits cailloux
+        alb[y % size, x % size] = (112, 108, 98)
+        alb[y % size, (x + 1) % size] = (84, 82, 76)
+    h = np.clip(n * .5 + mt * .4, 0, 1)
+    return Channels(alb, h, np.full((size, size), 1.0), normal_strength=.9)
+
+
+def leaf_litter(seed: int, size: int = 64) -> Channels:
+    g = rng(seed, "leaf_litter")
+    alb = np.zeros((size, size, 3), np.uint8)
+    alb[:] = LITTER[0]
+    h = np.zeros((size, size))
+    for (x, y) in _poisson(g, size, 3.6):
+        c = int(g.integers(1, 5))
+        L = int(g.integers(3, 6))
+        ang = g.uniform(0, np.pi)
+        for s in range(L):
+            for w in (0, 1):
+                xx = int(x + np.cos(ang) * s + w * -np.sin(ang)) % size
+                yy = int(y + np.sin(ang) * s + w * np.cos(ang)) % size
+                alb[yy, xx] = (OLIVE[c % 3] if (x + y) % 7 == 0 else LITTER[min(4, c + (s == 1))])
+                h[yy, xx] = .8
+    n = fbm(g, size, 3, 2)
+    dark = _bayer(size) < np.clip((.45 - n) * 4, 0, 1)
+    alb[dark] = LITTER[0]
+    return Channels(alb, h, np.full((size, size), 1.0), normal_strength=1.1)
+
+
+def bark_v3(seed: int, size: int = 32) -> Channels:
+    """Écorce en plaques verticales : colonnes de largeur variable, fissures sombres, cassures horizontales, lichen clairsemé."""
+    g = rng(seed, "bark_v3")
+    alb = np.zeros((size, size, 3), np.uint8)
+    h = np.zeros((size, size))
+    x = 0
+    while x < size:
+        w = int(g.integers(3, 6))
+        base = int(g.integers(2, 5))
+        for xx in range(x, min(size, x + w)):
+            u = (xx - x) / max(1, w - 1)
+            for yy in range(size):
+                tone = base + (1 if u < .35 else (-1 if u > .75 else 0)) + (1 if (yy // 6 + x) % 5 == 0 else 0)
+                alb[yy, xx % size] = BARK3[int(np.clip(tone, 0, 5))]
+                h[yy, xx % size] = .35 + .5 * (1 - abs(u - .4) * 1.6)
+        for yy in range(size):                                              # fissure à droite de la plaque
+            if g.random() < .85:
+                alb[yy, (x + w - 1) % size] = BARK3[0]
+                h[yy, (x + w - 1) % size] = 0
+        x += w
+    for _ in range(5):                                                      # cassures horizontales
+        y0, x0, L = int(g.integers(0, size)), int(g.integers(0, size)), int(g.integers(3, 7))
+        for k in range(L):
+            alb[y0, (x0 + k) % size] = BARK3[0]
+            h[y0, (x0 + k) % size] = 0
+    lich = fbm(g, size, 2, 3) > .62
+    alb[lich & (_bayer(size) < .55)] = (112, 140, 96)
+    return Channels(alb, h, np.full((size, size), .95), normal_strength=2.2)
+
+
+def birch_bark(seed: int, size: int = 32) -> Channels:
+    g = rng(seed, "birch_bark")
+    n = fbm(g, size, 3, 2)
+    alb = BIRCH3[_dither(np.clip(.55 + n * .45, 0, 1), 2, 4)].copy()
+    h = np.full((size, size), .6)
+    for _ in range(7):
+        y0, x0, L = int(g.integers(0, size)), int(g.integers(0, size)), int(g.integers(2, 6))
+        th = 1
+        for k in range(L):
+            for t in range(th):
+                alb[(y0 + t) % size, (x0 + k) % size] = BIRCH3[0]
+                h[(y0 + t) % size, (x0 + k) % size] = 0
+    return Channels(alb, h, np.full((size, size), .9), normal_strength=1.2)
+
+
+REGISTRY["moss_floor"] = (moss_floor, 64, "sol de sous-bois moussu")
+REGISTRY["leaf_litter"] = (leaf_litter, 64, "litière de feuilles")
+REGISTRY["bark"] = (bark_v3, 32, "écorce en plaques")
+REGISTRY["birch_bark"] = (birch_bark, 32, "écorce de bouleau")

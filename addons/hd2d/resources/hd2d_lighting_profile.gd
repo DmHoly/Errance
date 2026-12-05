@@ -20,6 +20,7 @@ extends HD2DProfile
 @export var sky_horizon := Color("dbe8f0")
 @export var fog_color := Color("c6d6e4")
 @export var volumetric_albedo := Color("e8f0ff")
+@export_range(0.0, 16.0, 0.01) var sun_volumetric_energy := 1.0     ## diffusion du soleil dans le brouillard volumétrique (rayons de lumière)
 @export_range(0.0, 4.0, 0.01) var volumetric_fog_energy := 1.0   ## multiplicateur appliqué à la densité volumétrique du profil de rendu
 @export_group("Matériaux émissifs")
 @export_range(0.0, 4.0, 0.01) var emission_boost := 0.6          ## multiplicateur des fenêtres/cristaux (plus fort la nuit)
@@ -34,6 +35,7 @@ static func blend(a: HD2DLightingProfile, b: HD2DLightingProfile, t: float) -> H
 	r.sun_azimuth_deg = lerp_angle(deg_to_rad(a.sun_azimuth_deg), deg_to_rad(b.sun_azimuth_deg), t) * 180.0 / PI
 	r.sun_shadows = a.sun_shadows if t < 0.5 else b.sun_shadows
 	r.shadow_opacity = lerpf(a.shadow_opacity, b.shadow_opacity, t)
+	r.sun_volumetric_energy = lerpf(a.sun_volumetric_energy, b.sun_volumetric_energy, t)
 	r.ambient_color = a.ambient_color.lerp(b.ambient_color, t)
 	r.ambient_energy = lerpf(a.ambient_energy, b.ambient_energy, t)
 	r.local_lights = lerpf(a.local_lights, b.local_lights, t)

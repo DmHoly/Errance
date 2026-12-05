@@ -19,6 +19,14 @@ def main(argv: list[str] | None = None) -> int:
     bld = sub.add_parser("build", help="tout régénérer depuis une configuration JSON")
     bld.add_argument("--config", default=None)
     bld.add_argument("--seed", type=int, default=42)
+    imp = sub.add_parser("import", help="importer une texture ou un sprite externe (pixel art)")
+    imp.add_argument("what", choices=["texture", "sprite"])
+    imp.add_argument("src")
+    imp.add_argument("--name", required=True)
+    imp.add_argument("--size", type=int, default=32)
+    imp.add_argument("--colors", type=int, default=32)
+    imp.add_argument("--dir", default="foliage")
+    imp.add_argument("--scale", type=float, default=1.0)
     prc = sub.add_parser("process", help="traiter des sprites existants")
     prc.add_argument("what", choices=["soften-outline", "recolor"])
     prc.add_argument("src")
@@ -34,6 +42,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "generate":
         return _generate(args.kind, args.type, args.seed, args.size)
+    if args.cmd == "import":
+        from pathlib import Path
+        from .import_external import import_sprite, import_texture
+        out = import_texture(Path(args.src), args.name, args.size, args.colors) if args.what == "texture" else import_sprite(Path(args.src), args.name, args.dir, args.colors, args.scale)
+        print("importé :", out)
+        return 0
     if args.cmd == "process":
         from pathlib import Path
         from .sprites.outline import recolor, soften_outline
@@ -78,7 +92,8 @@ def _generate(kind: str, what: str, seed: int, size: int | None) -> int:
             print("mesh", fn(seed))
     else:
         from .sprites.vegetation import build_all as veg
-        for p in veg(seed):
+        from .sprites.foliage import build_all as foliage
+        for p in veg(seed) + foliage(seed):
             print("sprites", p)
     return 0
 

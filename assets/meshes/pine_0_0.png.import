@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2m3rkhb15r6y"
+uid="uid://ceou5pu1xhf7r"
 path="res://.godot/imported/pine_0_0.png-118b70fd6b8772a7cffc62b650e9c964.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "950c88330f7920df423c2679a7e38b15"
 }
 
 [deps]
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -80,6 +80,8 @@ func _update(delta: float, snap: bool) -> void:
 		size = ortho_size / zoom
 	else:
 		fov = fov_deg
+	RenderingServer.global_shader_parameter_set("hd2d_camera_pos", global_position)
+	RenderingServer.global_shader_parameter_set("hd2d_focus_pos", _focus)
 	if dof_follows_target:
 		_update_dof(dist)
 

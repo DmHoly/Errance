@@ -45,3 +45,23 @@ def test_meshes_have_outward_winding(tmp_path, monkeypatch):
         scene = trimesh.load(fn(3))
         for geom in scene.geometry.values():
             assert geom.volume > 0, f"{fn.__name__}: faces inversées"
+
+
+def test_tree_trunks_are_deterministic_and_have_tips():
+    import numpy as np
+    from asset_factory.geometry.trees import grow_tree
+    m1, i1 = grow_tree(42, "oak")
+    m2, i2 = grow_tree(42, "oak")
+    assert np.allclose(m1.vertices, m2.vertices) and i1 == i2
+    assert len(i1["tips"]) >= 8 and i1["height"] > 3
+    assert np.isfinite(m1.vertices).all() and np.isfinite(m1.vertex_normals).all()
+    _, dead = grow_tree(42, "dead")
+    assert dead["tips"] == []
+
+
+def test_foliage_layers_have_no_black_outline():
+    from asset_factory.sprites.foliage import leaf_cluster
+    cv = leaf_cluster(42, "oak", 1)
+    opaque = cv[cv[..., 3] > 0][:, :3]
+    assert len(opaque) > 500
+    assert (opaque.sum(axis=1) > 3 * 12).all()          # aucun pixel quasi noir : pas de contour systématique

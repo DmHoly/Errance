@@ -24,3 +24,9 @@ python -m asset_factory validate assets
 ```
 
 Pas encore implémentés : `generate terrain --biome`, `process sprites`, `build --config biome.json` (voir `ROADMAP.md`). La CLI refuse ce qu'elle ne sait pas faire.
+
+## Arbres et feuillage (hybride)
+
+- Tronc, branches, racines : géométrie (`geometry/trees.py`), texture d'écorce 32 px, mousse par shader.
+- Feuillage : sprites 96×78 px (conifères 72×52) en trois couches (fond sombre / milieu / avant clairsemé), posés sur les pointes listées dans `<arbre>.json`. Pas de contour noir : l'ombre propre assombrit le bas des amas.
+- Assets externes : `python -m asset_factory import sprite fichier.png --name nom --dir foliage --colors 32` ; texture : `import texture fichier.png --name nom --size 32`.

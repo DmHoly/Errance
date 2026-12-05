@@ -366,8 +366,8 @@ def signpost(seed: int = 1, name: str = "signpost") -> Path:
 
 def build_all(seed: int = 42) -> list[Path]:
     out = [house(seed + 1, 4.4, 3.0, 2.4, 1.6, "house_a"), house(seed + 2, 3.4, 3.0, 2.2, 1.4, "house_b"), house(seed + 3, 5.4, 3.4, 2.6, 1.8, "house_c")]
-    out += [tree(seed + i, 3.2 + .4 * (i % 3), f"tree_{i}") for i in range(4)]
-    out += [pine(seed + 10 + i, 4.2 + .5 * i, f"pine_{i}") for i in range(3)]
+    from . import trees
+    out += trees.build_all(seed)
     out += [rock(seed + 20 + i, .8 + .35 * i, f"rock_{i}") for i in range(4)]
     out += [crystal_cluster(seed + 30, "crystal_a"), lantern_post(seed), barrel(seed), crate(seed), fence(seed), well(seed), woodpile(seed), bench(seed), table_set(seed), signpost(seed)]
     return out

@@ -21,3 +21,14 @@ Constaté sur les captures, non résolu :
 - Héros : toujours 23 px, provisoire ; l'échelle de la scène est calée dessus.
 - Crépuscule : encore sombre ; chercher plus de contraste chaud/froid.
 - Pas de rendu de comparaison automatisé (les comparaisons sont visuelles, sur captures réelles).
+
+
+## Après l'itération « forêt »
+
+- Rayons de lumière : visibles surtout comme voile ; ajouter des cartes de rayons localisées (quads additifs) pour des faisceaux nets.
+- Rochers : encore des enveloppes convexes anguleuses ; modeler des blocs avec strates.
+- Feuillage : trois couches suffisent de loin, mais les pixels de premier plan sont gros (sprites proches de la caméra) ; prévoir une version à 2x de résolution.
+- Quand un tronc se place pile sur l'axe caméra-héros, sa partie haute se dissout avec une coupe plate visible.
+- Le sol du sentier est uniforme : ajouter racines traversantes et flaques.
+- Sous-bois : fougères en forme de touffes raides, à redessiner.
+- Héros provisoire (23 px) ; aucune animation de marche dédiée au shader de sprite.

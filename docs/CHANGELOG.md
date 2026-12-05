@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — Scène de référence « forêt » (rupture de direction artistique)
+
+- Nouvelle scène principale `scenes/forest/forest.tscn` (l'ancien hameau reste dans `scenes/sandbox`) : forêt dense, sentier sinueux, deux gradins de relief, clairière de jeu (foyer, lanterne, panneau), trois plans (premier plan flou, plan net, fond noyé de brume).
+- Arbres hybrides : troncs, branches et racines en **géométrie 3D** (`asset_factory/geometry/trees.py`, 7 familles dont chêne, hêtre, bouleau, pin, tordu, mort ; JSON des pointes de branches) + feuillage en **sprites pixel art à trois couches** (`sprites/foliage.py`), sans contour noir.
+- Écorce/roche moussues (`bark_moss.gdshader`, mousse quantifiée sur la grille de texels), textures `moss_floor`, `leaf_litter`, `bark`, `birch_bark`.
+- Lumière forestière : presets `forest`, `forest_golden`, `forest_night` ; ombres de feuillage (les sprites projettent), rayons du soleil dans le brouillard volumétrique (`sun_volumetric_energy`), poussières et spores, volumes de brume localisés.
+- Lisibilité : la canopée et les branches qui masquent le personnage se dissolvent par tramage (`hd2d_camera_pos` / `hd2d_focus_pos`, uniformes globaux).
+- Import d'assets externes : `python -m asset_factory import texture|sprite ...` (réduction au plus proche voisin, palette limitée, provenance « external » au manifeste).
+- Tests : 23.
+
 ## 0.3.0 — Sophistication artistique de l'environnement
 
 - Terrain : heightfield continu (`HD2DTerrain.setup(w, d, res, heights)`, collision incluse), terrasses, talus, affleurements, mare, replats ; la roche apparaît d'elle-même sur les pentes (shader `terrain_splat`).
