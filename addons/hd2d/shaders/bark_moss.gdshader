@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode diffuse_burley/*@RM*/;
 // Écorce et roche moussues : texture pixel art d'origine, plus mousse posée par plaques sur les faces tournées vers le haut et à la base
 // (hauteur locale). La mousse est quantifiée sur une grille de texels du monde (2 teintes), donc reste du pixel art stable.
 
@@ -13,9 +14,10 @@ uniform float moss_bias = -0.2;
 uniform float darken = 1.0;
 global uniform vec3 hd2d_camera_pos;
 global uniform vec3 hd2d_focus_pos;
-uniform float occluder_inner = 0.9;               // tronc et branches au-dessus de la tête du héros se dissolvent quand ils le masquent
-uniform float occluder_outer = 2.4;
+global uniform float hd2d_occ_strength;
+global uniform vec2 hd2d_occ_radii;
 varying vec3 wpos;
+varying float seed;
 varying vec3 wnorm;
 varying vec3 lpos;
 
@@ -24,22 +26,25 @@ float h13(vec3 p) {
 }
 
 void vertex() {
+	seed = MODEL_MATRIX[3].x * 7.13 + MODEL_MATRIX[3].z * 3.31;
 	lpos = VERTEX;
+	UV *= length(MODEL_MATRIX[0].xyz);          // densité de texels constante quelle que soit l'échelle de l'instance
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+float occlusion_visibility(vec3 p) {
+	vec3 seg = hd2d_focus_pos - hd2d_camera_pos;
+	float t = dot(p - hd2d_camera_pos, seg) / dot(seg, seg);
+	float t_gate = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.88, 0.97, t));
+	float h_gate = smoothstep(hd2d_focus_pos.y + 0.6, hd2d_focus_pos.y + 2.4, p.y);
+	float line = smoothstep(hd2d_occ_radii.x * 0.45, hd2d_occ_radii.y * 0.5, distance(p, hd2d_camera_pos + seg * t));
+	return 1.0 - (1.0 - line) * h_gate * t_gate * hd2d_occ_strength;
+}
+
 void fragment() {
-	if (wpos.y > hd2d_focus_pos.y + 1.0) {
-		vec3 seg = hd2d_focus_pos - hd2d_camera_pos;
-		float t = dot(wpos - hd2d_camera_pos, seg) / dot(seg, seg);
-		if (t > 0.0 && t < 0.97) {
-			float f = smoothstep(occluder_inner, occluder_outer, distance(wpos, hd2d_camera_pos + seg * t));
-			ivec2 bp = ivec2(FRAGCOORD.xy) & ivec2(3);
-			float th = (float((bp.x * 5 + bp.y * 3 + (bp.x ^ bp.y) * 7) % 16) + 0.5) / 16.0;
-			if (th >= f) discard;
-		}
-	}
+	float fade = occlusion_visibility(wpos);
+	//@ALPHA
 	vec3 c = texture(albedo_tex, UV * uv_scale).rgb * darken;
 	float patch = h13(floor(lpos * 4.0)) - 0.5;
 	float fine = h13(floor(lpos * 14.0)) - 0.5;

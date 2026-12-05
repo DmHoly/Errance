@@ -25,15 +25,21 @@ var _tips_cache: Dictionary = {}
 var _trees: Array[Vector3] = []            # x, z, rayon
 var _bodies: StaticBody3D
 var _tree_count := 0
+var _shafts: Array = []
+var _alpha_mode := "scissor"
+var occlusion: HD2DOcclusionManager
+var _occ_bodies: StaticBody3D
 const CLEARING := Vector2(0.0, 36.0)       # centre x fixé dans _ready (suit le chemin)
 var _clear_c := Vector2.ZERO
 const CLEAR_R := Vector2(7.2, 5.4)
 
-const TREE_SCALE := 0.7                    # les arbres sont à l'échelle du personnage (qui mesure 0,7 unité) : assez petits pour que les couronnes entrent dans le cadre
-const TRUNK_R := {"oak": 0.55, "giant": 0.9, "beech": 0.4, "birch": 0.25, "pine": 0.35, "twisted": 0.5, "dead": 0.35}
+const BASE_SCALE := {"oak": 1.2, "giant": 1.0, "beech": 1.0, "birch": 1.25, "pine": 1.0, "twisted": 1.45, "dead": 1.2}   # tailles à l'échelle du personnage (0,7 unité) : les couronnes entrent dans le cadre
+const TRUNK_R := {"oak": 0.34, "giant": 0.44, "beech": 0.25, "birch": 0.12, "pine": 0.38, "twisted": 0.22, "dead": 0.34}
 
 
 func _ready() -> void:
+	_alpha_mode = HD2DVegetationMaterials.default_mode()
+	_apply_aa()
 	_rng.seed = 7
 	_nz.seed = 11
 	_nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -44,6 +50,11 @@ func _ready() -> void:
 	_bodies = StaticBody3D.new()
 	_bodies.name = "Colliders"
 	add_child(_bodies)
+	_occ_bodies = StaticBody3D.new()                 # couche physique 4 : ce qui peut masquer le personnage (ne bloque pas le joueur)
+	_occ_bodies.name = "Occluders"
+	_occ_bodies.collision_layer = 8
+	_occ_bodies.collision_mask = 0
+	add_child(_occ_bodies)
 	_build_gameplay_props()
 	_build_foreground()
 	_scatter_trees()
@@ -65,11 +76,13 @@ func _ready() -> void:
 	var capture := HD2DCapture.new()
 	add_child(capture)
 	capture.run_if_requested(_apply_shot)
+	_run_diagnostics()
 
 
 ## Les captures passent une « heure » : on la traduit en preset forestier.
 func _apply_shot(h: float) -> void:
 	renderer.set_lighting_preset("forest" if h < 15.0 else ("forest_golden" if h < 20.0 else "forest_night"))
+	_orient_shafts()
 
 
 func _build_renderer() -> void:
@@ -77,9 +90,9 @@ func _build_renderer() -> void:
 	renderer.name = "Renderer"
 	var rp := HD2DRenderProfile.new()
 	rp.profile_name = "forest"
-	rp.fog_density = 0.008
-	rp.fog_aerial_perspective = 0.55
-	rp.volumetric_fog_density = 0.014
+	rp.fog_density = 0.0055
+	rp.fog_aerial_perspective = 0.4
+	rp.volumetric_fog_density = 0.0035
 	rp.volumetric_fog_anisotropy = 0.72
 	rp.volumetric_fog_length = 80.0
 	rp.ssao_radius = 1.5
@@ -200,17 +213,10 @@ func kind_cell(x: int, z: int) -> int:
 
 # ---------------------------------------------------------------- matériaux
 
-func _moss_mat(tex: String, up := 1.1, low := 0.7, height := 1.4, bias := -0.2, darken := 1.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://addons/hd2d/shaders/bark_moss.gdshader")
-	m.set_shader_parameter("albedo_tex", HD2DMaterials.load_texture("res://assets/textures/%s/albedo.png" % tex, true))
-	m.set_shader_parameter("uv_scale", 1.0 / HD2DMaterials.world_size(tex))
-	m.set_shader_parameter("moss_up", up)
-	m.set_shader_parameter("moss_low", low)
-	m.set_shader_parameter("moss_height", height)
-	m.set_shader_parameter("moss_bias", bias)
-	m.set_shader_parameter("darken", darken)
-	return m
+func _moss_mat(tex: String, up := 1.1, low := 0.7, height := 1.4, bias := -0.2, darken := 1.0, mode := "opaque") -> ShaderMaterial:
+	var t := HD2DMaterials.load_texture("res://assets/textures/%s/albedo.png" % tex, true)
+	return HD2DVegetationMaterials.bark(t, mode, {"uv_scale": 1.0 / HD2DMaterials.world_size(tex), "moss_up": up, "moss_low": low,
+			"moss_height": height, "moss_bias": bias, "darken": darken})
 
 
 func _mesh_of(glb: String) -> Mesh:
@@ -236,13 +242,14 @@ func _tips(variant: String) -> Dictionary:
 func _add_sprite(name: String, pos: Vector3, s: float, col: Color, flip := false) -> void:
 	if not _sprites.has(name):
 		_sprites[name] = {"t": [], "c": []}
+	s = clampf(s, 0.9, 1.12)                   # taille de pixel apparente harmonisée (±10 %) : voir l'audit de texels
 	var b := Basis().scaled(Vector3(-s if flip else s, s, s))
 	_sprites[name]["t"].append(Transform3D(b, pos))
 	_sprites[name]["c"].append(col)
 
 
 func _place_tree(kind: String, x: float, z: float, scale: float, autumn := false, leaves := true) -> void:
-	scale *= TREE_SCALE
+	scale *= float(BASE_SCALE[kind])
 	var variants := {"oak": 3, "giant": 2, "beech": 3, "birch": 3, "pine": 3, "twisted": 2, "dead": 2}
 	var vi := _rng.randi_range(0, int(variants[kind]) - 1)
 	var variant := "tree_%s_%d" % [kind, vi]
@@ -253,7 +260,7 @@ func _place_tree(kind: String, x: float, z: float, scale: float, autumn := false
 	_trunks[variant].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), base))
 	var info := _tips(variant)
 	var rot := Basis(Vector3.UP, yaw)
-	var tint := _rng.randf_range(0.62, 0.82)
+	var tint := _rng.randf_range(0.88, 1.05)
 	var hue := Color(tint * _rng.randf_range(0.95, 1.05), tint, tint * _rng.randf_range(0.9, 1.0))
 	for tip in (info["tips"] if (leaves and z < 52.0) else []):          # pas de feuillage collé à la caméra
 		var p: Array = tip["p"]
@@ -270,13 +277,38 @@ func _place_tree(kind: String, x: float, z: float, scale: float, autumn := false
 			_:
 				fname = ("autumn_%d" if autumn else ("beech_%d" if kind == "beech" else "oak_%d")) % v
 		var sz := 3.0 if fam != "conifer" else 2.25               # largeur du sprite en unités (96 px / 72 px à 32 px par unité)
-		var sc := clampf(r * 1.5 / sz * 1.0, 0.7, 1.35)
-		var hh := (78.0 if fam != "conifer" else 52.0) / 32.0 * sc
-		var jitter := Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.25, 0.25), 0.0)
-		for layer in 3:
-			var off := Vector3(0, 0, (layer - 1) * 0.75) + jitter * (1.0 + layer * 0.4)
-			var pos := tp + off - Vector3(0, hh * 0.5, 0)
-			_add_sprite("%s_l%d" % [fname, layer], pos, sc, hue * (1.0 - 0.04 * layer), _rng.randf() < 0.5)
+		var hh := (78.0 if fam != "conifer" else 56.0) / 32.0
+		# taille apparente des pixels quasi constante (±8 %) : la densité de l'amas vient du NOMBRE de sprites, pas de leur échelle
+		var fill := clampi(roundi(pow(r / (sz * 0.7), 2.0)), 1, 2)
+		for k in fill:
+			var sc := _rng.randf_range(0.94, 1.08)
+			var jitter := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.7, 0.7), _rng.randf_range(-0.6, 0.6)) * (0.0 if k == 0 else r * 0.35)
+			for layer in 3:
+				var off := Vector3(0, 0, (layer - 1) * 0.75) + jitter
+				var pos := tp + off - Vector3(0, hh * sc * 0.5, 0)
+				_add_sprite("%s_l%d" % [fname, layer], pos, sc, hue * (1.0 - 0.03 * layer), _rng.randf() < 0.5)
+	# occulteurs physiques (couche 4) : tronc + couronne, pour HD2DOcclusionManager
+	var crown := Vector3.ZERO
+	var tcount := 0
+	for tip in info["tips"]:
+		var pp: Array = tip["p"]
+		crown += Vector3(float(pp[0]), float(pp[1]), float(pp[2]))
+		tcount += 1
+	var oc := CollisionShape3D.new()
+	var ocyl := CylinderShape3D.new()
+	ocyl.radius = float(TRUNK_R[kind]) * scale
+	ocyl.height = float(info["height"]) * scale
+	oc.shape = ocyl
+	oc.position = Vector3(x, base.y + ocyl.height * 0.5, z)
+	_occ_bodies.add_child(oc)
+	if tcount > 0 and leaves and z < 52.0:
+		crown = crown / tcount * scale
+		var csh := CollisionShape3D.new()
+		var sph := SphereShape3D.new()
+		sph.radius = 1.9 * scale
+		csh.shape = sph
+		csh.position = base + rot * crown
+		_occ_bodies.add_child(csh)
 	_trees.append(Vector3(x, z, 1.2 * scale))
 	_tree_count += 1
 	var col := CollisionShape3D.new()
@@ -311,13 +343,13 @@ func _build_foreground() -> void:
 	_place_tree("pine", rx + 0.5, z0 + 1.0, 2.2, false, false)
 	_place_tree("beech", path_x(51.0) - 7.5, 51.0, 1.5, false, true)
 	_place_tree("beech", path_x(50.0) + 4.6, 50.0, 1.1)
-	_add_sprite("shrub_dark_0", Vector3(lx - 0.6, terrain.height_at(lx - 0.6, z0 - 2.5), z0 - 2.5), 1.6, Color(0.55, 0.65, 0.55))
-	_add_sprite("shrub_1", Vector3(rx - 1.0, terrain.height_at(rx - 1.0, z0 - 1.5), z0 - 1.5), 1.5, Color(0.5, 0.6, 0.5))
+	_add_sprite("shrub_dark_0", Vector3(lx - 0.6, terrain.height_at(lx - 0.6, z0 - 2.5), z0 - 2.5), 1.6, Color(0.8, 0.88, 0.8))
+	_add_sprite("shrub_1", Vector3(rx - 1.0, terrain.height_at(rx - 1.0, z0 - 1.5), z0 - 1.5), 1.5, Color(0.8, 0.88, 0.8))
 	for i in 4:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var fx := path_x(z0 - 3.0) + side * _rng.randf_range(3.2, 6.8)
 		var fz := z0 - _rng.randf_range(0.5, 4.5)
-		_add_sprite("fern_%d" % _rng.randi_range(0, 3), Vector3(fx, terrain.height_at(fx, fz), fz), _rng.randf_range(1.1, 1.5), Color(0.7, 0.78, 0.7))
+		_add_sprite("fern_%d" % _rng.randi_range(0, 3), Vector3(fx, terrain.height_at(fx, fz), fz), _rng.randf_range(1.1, 1.5), Color(0.85, 0.92, 0.85))
 
 
 func _scatter_trees() -> void:
@@ -417,7 +449,7 @@ func _scatter_understory() -> void:
 		var k := kind_cell(int(x), int(z))
 		var patch := _n(x, z, 0.2, 55.0)
 		var shade := _tree_shade(x, z)
-		var col := Color(0.46, 0.56, 0.46).lerp(Color(0.66, 0.74, 0.62), 1.0 - shade)
+		var col := Color(0.74, 0.82, 0.74).lerp(Color(0.96, 1.0, 0.92), 1.0 - shade)
 		var r := _rng.randf()
 		if _in_clearing(x, z, 1.0):
 			if r < 0.5 and k == 4:
@@ -484,25 +516,32 @@ func _flush_trunks() -> void:
 		var kind: String = variant.split("_")[1]
 		var mat: ShaderMaterial
 		if kind == "birch":
-			mat = _moss_mat("birch_bark", 0.4, 0.8, 0.5, -0.1, 0.95)
+			mat = _moss_mat("birch_bark", 0.4, 0.8, 0.5, -0.1, 0.95, _alpha_mode)
 		elif kind == "dead":
-			mat = _moss_mat("bark", 0.2, 0.2, 0.3, -0.2, 1.15)
+			mat = _moss_mat("bark", 0.2, 0.2, 0.3, -0.2, 1.15, _alpha_mode)
 		else:
-			mat = _moss_mat("bark", 1.0, 0.8, 1.8, -0.15, 1.0)
+			mat = _moss_mat("bark", 1.0, 0.8, 1.8, -0.15, 1.0, _alpha_mode)
 		_multimesh_of(_mesh_of("res://assets/meshes/%s.glb" % variant), _trunks[variant], mat, "Trunks_" + variant)
 
 
 func _sprite_cfg(name: String) -> Dictionary:
+	var cfg := _sprite_cfg_base(name)
+	if OS.get_cmdline_user_args().has("--nowind"):
+		cfg["sway"] = 0.0
+	return cfg
+
+
+func _sprite_cfg_base(name: String) -> Dictionary:
 	if name.contains("_l"):
 		var layer := int(name.substr(name.length() - 1))
-		return {"sway": 0.035, "shadow": layer < 2, "glow": 0.1}
+		return {"sway": 0.035, "shadow": layer < 2, "glow": 0.03}
 	if name.begins_with("shrub"):
-		return {"sway": 0.03, "shadow": false, "glow": 0.05}
+		return {"sway": 0.03, "shadow": false, "glow": 0.03}
 	if name.begins_with("fern"):
-		return {"sway": 0.05, "shadow": false, "glow": 0.05}
+		return {"sway": 0.05, "shadow": false, "glow": 0.03}
 	if name.begins_with("tall"):
-		return {"sway": 0.12, "shadow": false, "glow": 0.08}
-	return {"sway": 0.02, "shadow": false, "glow": 0.05}
+		return {"sway": 0.12, "shadow": false, "glow": 0.03}
+	return {"sway": 0.02, "shadow": false, "glow": 0.03}
 
 
 func _sprite_tex(name: String) -> Texture2D:
@@ -521,15 +560,10 @@ func _flush_sprites() -> void:
 		var mesh := QuadMesh.new()
 		mesh.size = sz
 		mesh.center_offset = Vector3(0, sz.y / 2.0, 0)
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://addons/hd2d/shaders/foliage.gdshader")
-		mat.set_shader_parameter("albedo_tex", tex)
-		mat.set_shader_parameter("sprite_h", sz.y)
-		mat.set_shader_parameter("wind_strength", cfg["sway"])
-		mat.set_shader_parameter("leaf_glow", cfg["glow"])
-		mat.set_shader_parameter("occluder_fade", name.contains("_l"))        # la canopée entre la caméra et le héros se dissout
-		mat.set_shader_parameter("fade_near_start", 3.0)
-		mat.set_shader_parameter("fade_near_end", 6.0)
+		var canopy: bool = not (name.begins_with("flower") or name.begins_with("mushroom"))
+		# tout feuillage pouvant s'interposer (canopée, buissons, fougères) se dissout ; fleurs et champignons restent en test alpha binaire seul
+		var mat := HD2DVegetationMaterials.foliage(tex, _alpha_mode if canopy else "opaque", {"sprite_h": sz.y, "wind_strength": cfg["sway"],
+				"leaf_glow": cfg["glow"], "occluder_fade": canopy})
 		var list: Array = _sprites[name]["t"]
 		var cols: Array = _sprites[name]["c"]
 		var mm := MultiMesh.new()
@@ -638,6 +672,13 @@ func _build_camera() -> void:
 	renderer.bind_camera(cam)
 	renderer.apply_render()
 	(player as Node).set("camera", cam)
+	cam.set_meta("occlusion_managed", true)
+	occlusion = HD2DOcclusionManager.new()
+	occlusion.name = "OcclusionManager"
+	occlusion.camera = cam
+	occlusion.target = player
+	occlusion.enabled = not OS.get_cmdline_user_args().has("--noocc")
+	add_child(occlusion)
 
 
 func _motes(pos: Vector3, extents: Vector3, amount: int, size: float, color: Color, speed: float, node_name: String) -> void:
@@ -686,16 +727,29 @@ func _build_atmosphere() -> void:
 	# poussières / pollen dans les rayons, spores vertes plus rares ; brume localisée dans la clairière et au fond
 	_motes(Vector3(path_x(36.0), 2.0, 36.0), Vector3(12, 1.8, 14), 70, 0.05, Color("fff0b8"), 0.16, "Pollen")
 	_motes(Vector3(path_x(28.0), 1.4, 26.0), Vector3(16, 1.2, 14), 22, 0.07, Color("b8e890"), 0.1, "Spores")
-	for v in [[_clear_c.x, 1.6, _clear_c.y, Vector3(12, 5, 9), 0.04], [path_x(20.0), 2.0, 20.0, Vector3(18, 5, 10), 0.03], [path_x(8.0), 2.5, 8.0, Vector3(30, 6, 10), 0.05]]:
+	# rayons de lumière LOCALISÉS : ellipsoïdes de brume orientés selon la direction du soleil, posés là où la lumière touche le sol
+	# (clairière, sentier). Le brouillard global reste très faible : plus de voile uniforme.
+	_shafts.clear()
+	for t in [_clear_c + Vector2(-1.5, 0.5), _clear_c + Vector2(2.5, -1.5), Vector2(path_x(44.0) + 1.2, 44.0), Vector2(path_x(31.0) - 1.0, 31.0), Vector2(path_x(25.0) + 1.5, 25.0), Vector2(path_x(49.0) - 2.2, 49.0)]:
 		var fv := FogVolume.new()
 		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
-		fv.size = v[3]
+		fv.size = Vector3(_rng.randf_range(1.8, 3.0), _rng.randf_range(1.8, 3.0), 12.0)
 		var fm := FogMaterial.new()
-		fm.density = float(v[4])
-		fm.albedo = Color("e8f4e0")
+		fm.density = 0.09
+		fm.albedo = Color("fff4d6")
 		fv.material = fm
-		fv.position = Vector3(float(v[0]), float(v[1]), float(v[2]))
 		add_child(fv)
+		_shafts.append([fv, t])
+	_orient_shafts()
+
+
+func _orient_shafts() -> void:
+	var b := renderer.sun.global_transform.basis
+	var dir := -b.z                                  # sens de propagation de la lumière
+	for e in _shafts:
+		var t: Vector2 = e[1]
+		var ground := Vector3(t.x, terrain.height_at(t.x, t.y), t.y)
+		(e[0] as FogVolume).global_transform = Transform3D(b, ground - dir * 5.0)
 
 
 func _process(delta: float) -> void:
@@ -705,7 +759,144 @@ func _process(delta: float) -> void:
 		cam.zoom_by(1.0 - delta)
 	if Input.is_key_pressed(KEY_1):
 		renderer.set_lighting_preset("forest")
+		_orient_shafts()
 	if Input.is_key_pressed(KEY_2):
 		renderer.set_lighting_preset("forest_golden")
+		_orient_shafts()
 	if Input.is_key_pressed(KEY_3):
 		renderer.set_lighting_preset("forest_night")
+		_orient_shafts()
+
+
+# ---------------------------------------------------------------- options de validation (ligne de commande après « -- »)
+#   --alpha=scissor|hash|a2c|opaque   méthode de transparence du feuillage / des troncs
+#   --aa=none|msaa2|msaa4|msaa8|taa|msaa4taa|fxaa   anticrénelage
+#   --perf=N        mesure N images (CPU/GPU) puis quitte ;  --audit : audit de densité de texels
+#   --walk=dir:frames:step:name   déplace le héros le long du sentier et capture à chaque pas (séquence de marche)
+
+func _arg(prefix: String, fallback := "") -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return fallback
+
+
+func _apply_aa() -> void:
+	var vp := get_viewport()
+	var mode := _arg("--aa=", "msaa4")
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.use_taa = false
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	match mode:
+		"msaa2": vp.msaa_3d = Viewport.MSAA_2X
+		"msaa4": vp.msaa_3d = Viewport.MSAA_4X
+		"msaa8": vp.msaa_3d = Viewport.MSAA_8X
+		"taa": vp.use_taa = true
+		"msaa4taa":
+			vp.msaa_3d = Viewport.MSAA_4X
+			vp.use_taa = true
+		"fxaa": vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+
+
+func _run_diagnostics() -> void:
+	if OS.get_cmdline_user_args().has("--audit"):
+		await get_tree().create_timer(1.0).timeout
+		var rep := HD2DTexelAudit.report(self)
+		var f := FileAccess.open("res://docs/texel_audit.json", FileAccess.WRITE)
+		f.store_string(JSON.stringify(rep, "  "))
+		print(HD2DTexelAudit.format(rep))
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("--bench"):
+		await _bench()
+		get_tree().quit()
+		return
+	var n := int(_arg("--perf=", "0"))
+	if n > 0:
+		await _measure_perf(n)
+		get_tree().quit()
+		return
+	var walk := _arg("--walk=")
+	if walk != "":
+		await _walk_sequence(walk)
+		get_tree().quit()
+
+
+## Banc d'essai d'une configuration (alpha + AA) : une capture, le scintillement temporel (écart moyen entre images consécutives, caméra et héros
+## immobiles, vent coupé) et les temps CPU/GPU. Sortie : lignes « BENCH ... » faciles à agréger.
+func _bench() -> void:
+	var tag := "%s_%s" % [_alpha_mode, _arg("--aa=", "msaa4")]
+	renderer.set_lighting_preset("forest")
+	for i in 100:
+		await get_tree().process_frame
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://captures/bench"))
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://captures/bench/%s.png" % tag))
+	var prev: Image = null
+	var sums := 0.0
+	var worst := 0.0
+	var n := 0
+	for i in 24:
+		await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_L8)
+		if prev != null:
+			var a := prev.get_data()
+			var b := img.get_data()
+			var tot := 0
+			var cnt := 0
+			for k in range(0, a.size(), 7):
+				tot += absi(a[k] - b[k])
+				cnt += 1
+			var m := float(tot) / cnt
+			sums += m
+			worst = maxf(worst, m)
+			n += 1
+		prev = img
+	await _measure_perf(150)
+	print("BENCH %s flicker_mean=%.4f flicker_worst=%.4f" % [tag, sums / maxi(n, 1), worst])
+
+
+func _measure_perf(frames: int) -> void:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	for i in 90:
+		await get_tree().process_frame
+	var cpu := 0.0
+	var gpu := 0.0
+	var fps := 0.0
+	var worst := 0.0
+	for i in frames:
+		await get_tree().process_frame
+		var c := RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu()
+		var g := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		cpu += c
+		gpu += g
+		worst = maxf(worst, g)
+		fps += Engine.get_frames_per_second()
+	print("PERF alpha=%s aa=%s frames=%d cpu_ms=%.2f gpu_ms=%.2f gpu_worst_ms=%.2f fps=%.0f draw_calls=%d objects=%d" % [_alpha_mode, _arg("--aa=", "msaa4"), frames,
+			cpu / frames, gpu / frames, worst, fps / frames,
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))])
+
+
+## Séquence de marche : le héros suit le sentier (z décroissant) ; une capture par pas, nommée <dossier>/f000.png…
+func _walk_sequence(spec: String) -> void:
+	var p := spec.split(":")
+	var dir := p[0]
+	var frames := int(p[1])
+	var step := float(p[2])
+	var z0 := float(_arg("--z0=", "50"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + dir))
+	renderer.set_lighting_preset(_arg("--light=", "forest"))
+	for i in 40:
+		await get_tree().process_frame
+	for i in frames:
+		var z := z0 - i * step
+		var x := path_x(z)
+		player.position = Vector3(x, terrain.height_at(x, z) + 0.3, z)
+		player.velocity = Vector3.ZERO
+		for k in 14:                                  # laisse caméra et fondus se stabiliser, comme en jeu
+			await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(ProjectSettings.globalize_path("res://%s/f%03d.png" % [dir, i]))
+		print("occ strength=%.2f occluders=%d z=%.1f" % [occlusion.strength, occlusion.occluders.size(), z])

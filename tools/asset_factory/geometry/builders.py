@@ -368,6 +368,7 @@ def build_all(seed: int = 42) -> list[Path]:
     out = [house(seed + 1, 4.4, 3.0, 2.4, 1.6, "house_a"), house(seed + 2, 3.4, 3.0, 2.2, 1.4, "house_b"), house(seed + 3, 5.4, 3.4, 2.6, 1.8, "house_c")]
     from . import trees
     out += trees.build_all(seed)
-    out += [rock(seed + 20 + i, .8 + .35 * i, f"rock_{i}") for i in range(4)]
+    from .rocks import rock as rock2
+    out += [rock2(seed + 20 + i, .8 + .3 * i, f"rock_{i}") for i in range(4)]
     out += [crystal_cluster(seed + 30, "crystal_a"), lantern_post(seed), barrel(seed), crate(seed), fence(seed), well(seed), woodpile(seed), bench(seed), table_set(seed), signpost(seed)]
     return out

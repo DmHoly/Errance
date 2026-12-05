@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.0 — polish graphique
+
+**Transparence / anticrénelage** (banc `--bench`, 1080p, RX 9070 XT, scène immobile, vent coupé ; scintillement = écart moyen de luminance entre images consécutives, 0–255) :
+
+| méthode | AA | scintillement moyen | GPU ms |
+|---|---|---|---|
+| scissor (texel haché) | aucun | 0,28 | 3,6 |
+| scissor | MSAA 4x | 0,28 | 3,5 |
+| hash | aucun | 1,03 | 3,5 |
+| hash | TAA | 0,86 | 3,5 |
+| alpha-to-coverage | MSAA 4x | 0,08 | 4,8 |
+| alpha-to-coverage | MSAA 4x + TAA | 0,26 | 5,0 |
+| opaque (sans dissolution) | MSAA 4x | 0,33 | 3,2 |
+
+Choix : **scissor avec seuil haché par texel d'objet + MSAA 4x** (défaut). Le hash granule et flotte sans TAA, et le TAA brouille le pixel art ; l'A2C scintille le moins mais coûte +35 % GPU et lisse les bords de pixels. L'ancienne trame Bayer écran reste disponible (`bayer`). Mesures de scintillement bruitées (les écarts de 0,28 à 0,33 ne sont pas significatifs).
+
+- Grammaire botanique : L-systèmes paramétriques (phyllotaxie, tropismes, loi du tuyau, racines à contreforts), feuillage par grammaire de rameaux, familles chêne/hêtre/bouleau/pin/tordu/mort.
+- Roches par fracture (clivages, fissures, strates, mousse par shader) à la place des icosphères.
+- `HD2DOcclusionManager` : rayons caméra→héros sur la couche 4, force lissée (attaque 0,18 s / relâchement 0,55 s), uniformes globaux, fondu par distance au rayon, hauteur et position.
+- Éclairage : albédo feuillage plafonné, normales bombées, transmission (BACKLIGHT), brouillard global divisé par ~2,5 et rayons de lumière localisés alignés sur le soleil.
+- Audit de texels (`--audit`) : écart maximal 11 % (cible 32 px/u) ; troncs et roches compensés à l'échelle d'instance, sprites bornés à ±12 %.
+- Perf (300 images) : CPU ~0,2 ms de rendu, GPU 3,0 ms moyen (3,7 pire), ~126 images/s, 263 draw calls.
+
+**Défauts connus** : sur la séquence de marche (`docs/captures/iter5/marche_*.png`) le héros n'est pas visible sur 3 images sur 8 (cause non établie : feuillage non dissous ou téléportation sous un relief) ; la frise de sprites de pin reste maigre ; les rayons de lumière sont discrets.
+
 ## 0.4.0 — Scène de référence « forêt » (rupture de direction artistique)
 
 - Nouvelle scène principale `scenes/forest/forest.tscn` (l'ancien hameau reste dans `scenes/sandbox`) : forêt dense, sentier sinueux, deux gradins de relief, clairière de jeu (foyer, lanterne, panneau), trois plans (premier plan flou, plan net, fond noyé de brume).

@@ -26,15 +26,15 @@ static func make(id: String) -> HD2DLightingProfile:
 			p.sky_top = Color("0a1030"); p.sky_horizon = Color("27386c"); p.fog_color = Color("202c60"); p.volumetric_albedo = Color("6078c8")
 			p.volumetric_fog_energy = 1.0; p.emission_boost = 2.4
 		"forest":
-			p.sun_color = Color("fff0c8"); p.sun_energy = 1.9; p.sun_elevation_deg = 54.0; p.sun_azimuth_deg = -32.0
+			p.sun_color = Color("fff0c8"); p.sun_energy = 1.7; p.sun_elevation_deg = 54.0; p.sun_azimuth_deg = -32.0
 			p.ambient_color = Color("5c8a78"); p.ambient_energy = 0.5; p.shadow_opacity = 0.96
 			p.sky_top = Color("4a7aa8"); p.sky_horizon = Color("c8dcc8"); p.fog_color = Color("82a890"); p.volumetric_albedo = Color("fff0cc")
-			p.volumetric_fog_energy = 1.0; p.sun_volumetric_energy = 3.2; p.emission_boost = 0.6
+			p.volumetric_fog_energy = 1.0; p.sun_volumetric_energy = 4.5; p.emission_boost = 0.6
 		"forest_golden":
 			p.sun_color = Color("ffb868"); p.sun_energy = 2.8; p.sun_elevation_deg = 22.0; p.sun_azimuth_deg = -58.0
 			p.ambient_color = Color("6a7aa0"); p.ambient_energy = 0.5; p.local_lights = 0.4; p.shadow_opacity = 0.96
 			p.sky_top = Color("5a78b0"); p.sky_horizon = Color("f0c898"); p.fog_color = Color("a89478"); p.volumetric_albedo = Color("ffc890")
-			p.volumetric_fog_energy = 1.1; p.sun_volumetric_energy = 3.4; p.emission_boost = 1.0
+			p.volumetric_fog_energy = 1.1; p.sun_volumetric_energy = 5.0; p.emission_boost = 1.0
 		"forest_night":
 			p.sun_color = Color("a8c0ff"); p.sun_energy = 0.7; p.sun_elevation_deg = 40.0; p.sun_azimuth_deg = -40.0
 			p.ambient_color = Color("2c4478"); p.ambient_energy = 0.75; p.local_lights = 1.0

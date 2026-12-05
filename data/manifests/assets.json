@@ -94,7 +94,7 @@
     "kind": "log"
    },
    "files": {
-    "assets/meshes/log_0.glb": "0550a574a092264c",
+    "assets/meshes/log_0.glb": "16a9506f4ffb0810",
     "assets/meshes/log_0.json": "e924b562e0686770"
    },
    "generator_version": "0.1.0",
@@ -105,7 +105,7 @@
     "kind": "log"
    },
    "files": {
-    "assets/meshes/log_1.glb": "2d8015ae055e996e",
+    "assets/meshes/log_1.glb": "335b3d256ab4a5aa",
     "assets/meshes/log_1.json": "e924b562e0686770"
    },
    "generator_version": "0.1.0",
@@ -146,37 +146,37 @@
     "size": 0.8
    },
    "files": {
-    "assets/meshes/rock_0.glb": "ce00f1b6be0a440e"
+    "assets/meshes/rock_0.glb": "695f8b7857dbd16b"
    },
    "generator_version": "0.1.0",
    "seed": 62
   },
   "mesh/rock_1": {
    "config": {
-    "size": 1.15
+    "size": 1.1
    },
    "files": {
-    "assets/meshes/rock_1.glb": "35532d63e173da9b"
+    "assets/meshes/rock_1.glb": "e61cba4b6fb5e66a"
    },
    "generator_version": "0.1.0",
    "seed": 63
   },
   "mesh/rock_2": {
    "config": {
-    "size": 1.5
+    "size": 1.4
    },
    "files": {
-    "assets/meshes/rock_2.glb": "798068e6f154e4b3"
+    "assets/meshes/rock_2.glb": "4abf87b2c066d780"
    },
    "generator_version": "0.1.0",
    "seed": 64
   },
   "mesh/rock_3": {
    "config": {
-    "size": 1.8499999999999999
+    "size": 1.7
    },
    "files": {
-    "assets/meshes/rock_3.glb": "ed10fb594cb4e1f7"
+    "assets/meshes/rock_3.glb": "8152c34e96b906ef"
    },
    "generator_version": "0.1.0",
    "seed": 65
@@ -194,7 +194,7 @@
     "kind": "stump"
    },
    "files": {
-    "assets/meshes/stump_0.glb": "9c84cbb91b9a32cc",
+    "assets/meshes/stump_0.glb": "7e7a698e8d6713e0",
     "assets/meshes/stump_0.json": "8af8f41c9c479373"
    },
    "generator_version": "0.1.0",
@@ -253,8 +253,8 @@
     "kind": "beech"
    },
    "files": {
-    "assets/meshes/tree_beech_0.glb": "78757f6b452cf8fa",
-    "assets/meshes/tree_beech_0.json": "a8b1f7089581597e"
+    "assets/meshes/tree_beech_0.glb": "8b01f9aa03a3c4d4",
+    "assets/meshes/tree_beech_0.json": "c3db8d6cc53602aa"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -264,8 +264,8 @@
     "kind": "beech"
    },
    "files": {
-    "assets/meshes/tree_beech_1.glb": "5eea9a06abd8dbf5",
-    "assets/meshes/tree_beech_1.json": "0cef79d1aa60eb91"
+    "assets/meshes/tree_beech_1.glb": "6d8f5c2c1f9e291d",
+    "assets/meshes/tree_beech_1.json": "7519ce437824c6ed"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -275,8 +275,8 @@
     "kind": "beech"
    },
    "files": {
-    "assets/meshes/tree_beech_2.glb": "266563b0a8b88e50",
-    "assets/meshes/tree_beech_2.json": "4f0bd7e385968d99"
+    "assets/meshes/tree_beech_2.glb": "717e15336c5dc71d",
+    "assets/meshes/tree_beech_2.json": "81a8f01c0581c530"
    },
    "generator_version": "0.1.0",
    "seed": 44
@@ -286,8 +286,8 @@
     "kind": "birch"
    },
    "files": {
-    "assets/meshes/tree_birch_0.glb": "01408b5ff5c56327",
-    "assets/meshes/tree_birch_0.json": "3ca9b69db9574d75"
+    "assets/meshes/tree_birch_0.glb": "046e8aff96b57b09",
+    "assets/meshes/tree_birch_0.json": "63e968b91398462f"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -297,8 +297,8 @@
     "kind": "birch"
    },
    "files": {
-    "assets/meshes/tree_birch_1.glb": "66688f22b95f38fe",
-    "assets/meshes/tree_birch_1.json": "d3408e7b3f449df9"
+    "assets/meshes/tree_birch_1.glb": "1390e8a1fb93b460",
+    "assets/meshes/tree_birch_1.json": "e38bbf7305e34db1"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -308,8 +308,8 @@
     "kind": "birch"
    },
    "files": {
-    "assets/meshes/tree_birch_2.glb": "1ae8816323798588",
-    "assets/meshes/tree_birch_2.json": "96ba4a6771277479"
+    "assets/meshes/tree_birch_2.glb": "7dd4e0c429683061",
+    "assets/meshes/tree_birch_2.json": "a37cee975117720d"
    },
    "generator_version": "0.1.0",
    "seed": 44
@@ -319,8 +319,8 @@
     "kind": "dead"
    },
    "files": {
-    "assets/meshes/tree_dead_0.glb": "6d50bbea64668b3c",
-    "assets/meshes/tree_dead_0.json": "5b5aa0fbbfd9062a"
+    "assets/meshes/tree_dead_0.glb": "1338ac88a45a597c",
+    "assets/meshes/tree_dead_0.json": "389b9b4da5e16317"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -330,8 +330,8 @@
     "kind": "dead"
    },
    "files": {
-    "assets/meshes/tree_dead_1.glb": "78b2c2c62f2e1e77",
-    "assets/meshes/tree_dead_1.json": "607240fd251c1545"
+    "assets/meshes/tree_dead_1.glb": "6982839377359e77",
+    "assets/meshes/tree_dead_1.json": "2d0b04d1bb7d9be1"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -341,8 +341,8 @@
     "kind": "giant"
    },
    "files": {
-    "assets/meshes/tree_giant_0.glb": "c403a9b666b3b1f1",
-    "assets/meshes/tree_giant_0.json": "0e77edd78f999adc"
+    "assets/meshes/tree_giant_0.glb": "2e30226c4541bbfc",
+    "assets/meshes/tree_giant_0.json": "cb7465b9dd5e828f"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -352,8 +352,8 @@
     "kind": "giant"
    },
    "files": {
-    "assets/meshes/tree_giant_1.glb": "418c2fa7debbb9ce",
-    "assets/meshes/tree_giant_1.json": "12d77e2cfb4e2806"
+    "assets/meshes/tree_giant_1.glb": "ed088dbe59a52138",
+    "assets/meshes/tree_giant_1.json": "d2ff4a3be64168b1"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -363,8 +363,8 @@
     "kind": "oak"
    },
    "files": {
-    "assets/meshes/tree_oak_0.glb": "210319047a5392e7",
-    "assets/meshes/tree_oak_0.json": "a1dad990dc208597"
+    "assets/meshes/tree_oak_0.glb": "eae9f89502d8114b",
+    "assets/meshes/tree_oak_0.json": "f9b4c13915eef751"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -374,8 +374,8 @@
     "kind": "oak"
    },
    "files": {
-    "assets/meshes/tree_oak_1.glb": "ef0ced8a7a70907b",
-    "assets/meshes/tree_oak_1.json": "6b06b2a8c199503c"
+    "assets/meshes/tree_oak_1.glb": "dcefeafa33810a20",
+    "assets/meshes/tree_oak_1.json": "5a7b92d741b4b1af"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -385,8 +385,8 @@
     "kind": "oak"
    },
    "files": {
-    "assets/meshes/tree_oak_2.glb": "3ddfec092185ba6f",
-    "assets/meshes/tree_oak_2.json": "d2e49ffba835f4bc"
+    "assets/meshes/tree_oak_2.glb": "5ff85d78a06dfdc5",
+    "assets/meshes/tree_oak_2.json": "c26c831c96789944"
    },
    "generator_version": "0.1.0",
    "seed": 44
@@ -396,8 +396,8 @@
     "kind": "pine"
    },
    "files": {
-    "assets/meshes/tree_pine_0.glb": "eeb6ad587b7ec974",
-    "assets/meshes/tree_pine_0.json": "5227d0b497332a97"
+    "assets/meshes/tree_pine_0.glb": "9d1ead99015e99d3",
+    "assets/meshes/tree_pine_0.json": "b5d0f267dd0c2ad1"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -407,8 +407,8 @@
     "kind": "pine"
    },
    "files": {
-    "assets/meshes/tree_pine_1.glb": "0a074024028e9631",
-    "assets/meshes/tree_pine_1.json": "51ae92520e52067e"
+    "assets/meshes/tree_pine_1.glb": "96403975e97d7f99",
+    "assets/meshes/tree_pine_1.json": "be3977a7a0c8d9da"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -418,8 +418,8 @@
     "kind": "pine"
    },
    "files": {
-    "assets/meshes/tree_pine_2.glb": "2e4dfd4c43e04a7b",
-    "assets/meshes/tree_pine_2.json": "2ef4db6d910f80b7"
+    "assets/meshes/tree_pine_2.glb": "4b42b3154bddc11f",
+    "assets/meshes/tree_pine_2.json": "4690b55990ac23c2"
    },
    "generator_version": "0.1.0",
    "seed": 44
@@ -429,8 +429,8 @@
     "kind": "twisted"
    },
    "files": {
-    "assets/meshes/tree_twisted_0.glb": "8e1d11c6f55e2c56",
-    "assets/meshes/tree_twisted_0.json": "3afcd5d6c3ec2c58"
+    "assets/meshes/tree_twisted_0.glb": "80f8e4802900b8c0",
+    "assets/meshes/tree_twisted_0.json": "6501c2d8d8d289b6"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -440,8 +440,8 @@
     "kind": "twisted"
    },
    "files": {
-    "assets/meshes/tree_twisted_1.glb": "8ddbf1c3ae25c4aa",
-    "assets/meshes/tree_twisted_1.json": "354e19f52b67bff1"
+    "assets/meshes/tree_twisted_1.glb": "412821b00547a331",
+    "assets/meshes/tree_twisted_1.json": "d22bacfe2fa85adc"
    },
    "generator_version": "0.1.0",
    "seed": 43
@@ -518,60 +518,60 @@
     "count": 54
    },
    "files": {
-    "assets/sprites/foliage/autumn_0_l0.png": "cc8259ab95ebc3e3",
-    "assets/sprites/foliage/autumn_0_l1.png": "8d9dd958a285fd40",
-    "assets/sprites/foliage/autumn_0_l2.png": "bb306cd3ea225060",
-    "assets/sprites/foliage/autumn_1_l0.png": "0c9d3a1338d79a39",
-    "assets/sprites/foliage/autumn_1_l1.png": "094e482ee0d41485",
-    "assets/sprites/foliage/autumn_1_l2.png": "e505daf4705b349a",
-    "assets/sprites/foliage/autumn_2_l0.png": "24a345cb28c549bb",
-    "assets/sprites/foliage/autumn_2_l1.png": "1de6d24db1a9c4d8",
-    "assets/sprites/foliage/autumn_2_l2.png": "b3978aec9573ddfb",
-    "assets/sprites/foliage/beech_0_l0.png": "1ec3c9af7c399915",
-    "assets/sprites/foliage/beech_0_l1.png": "68d4766e44efce21",
-    "assets/sprites/foliage/beech_0_l2.png": "831da56a22bbee9e",
-    "assets/sprites/foliage/beech_1_l0.png": "a05787df59090a8e",
-    "assets/sprites/foliage/beech_1_l1.png": "e7bc433442623102",
-    "assets/sprites/foliage/beech_1_l2.png": "78a8cf1cbcd11775",
-    "assets/sprites/foliage/beech_2_l0.png": "e929e1c60b1e60b7",
-    "assets/sprites/foliage/beech_2_l1.png": "fd661ca8021c6c31",
-    "assets/sprites/foliage/beech_2_l2.png": "ba29276b194b0508",
-    "assets/sprites/foliage/conifer_0_l0.png": "45942647a228e36d",
-    "assets/sprites/foliage/conifer_0_l1.png": "1a519e3e9fa38ead",
-    "assets/sprites/foliage/conifer_0_l2.png": "06cdd2764554f2cb",
-    "assets/sprites/foliage/conifer_1_l0.png": "37d4c381544e3657",
-    "assets/sprites/foliage/conifer_1_l1.png": "7d1cc0a81c6ccc2e",
-    "assets/sprites/foliage/conifer_1_l2.png": "70bb29ac5378c941",
-    "assets/sprites/foliage/conifer_2_l0.png": "33a3fd9ab5cbc8b9",
-    "assets/sprites/foliage/conifer_2_l1.png": "7b391b4c81e38406",
-    "assets/sprites/foliage/conifer_2_l2.png": "446251388c4d11a0",
-    "assets/sprites/foliage/fern_0.png": "a2624aacfb1af25f",
-    "assets/sprites/foliage/fern_1.png": "737948cfef965eb3",
-    "assets/sprites/foliage/fern_2.png": "c736d87ad46375ad",
-    "assets/sprites/foliage/fern_3.png": "d91176d90beb097c",
-    "assets/sprites/foliage/light_0_l0.png": "9410db148058f5e7",
-    "assets/sprites/foliage/light_0_l1.png": "078c362014d7ab68",
-    "assets/sprites/foliage/light_0_l2.png": "61e01acd63b771b2",
-    "assets/sprites/foliage/light_1_l0.png": "15b16115677e1ff9",
-    "assets/sprites/foliage/light_1_l1.png": "ead37733a1a60220",
-    "assets/sprites/foliage/light_1_l2.png": "865d64d9a0625909",
-    "assets/sprites/foliage/light_2_l0.png": "c407024cc7d07064",
-    "assets/sprites/foliage/light_2_l1.png": "7e6b38d5eb7ffc2f",
-    "assets/sprites/foliage/light_2_l2.png": "8ae2a375f117131d",
-    "assets/sprites/foliage/oak_0_l0.png": "517026e919aa0fc8",
-    "assets/sprites/foliage/oak_0_l1.png": "8ac8db67d498a8b3",
-    "assets/sprites/foliage/oak_0_l2.png": "28d40cc810055818",
-    "assets/sprites/foliage/oak_1_l0.png": "e9dbdbc25bc34f7e",
-    "assets/sprites/foliage/oak_1_l1.png": "e0b75a7893e7f2c7",
-    "assets/sprites/foliage/oak_1_l2.png": "de5ed37eda3d1f56",
-    "assets/sprites/foliage/oak_2_l0.png": "558319c9f48def9b",
-    "assets/sprites/foliage/oak_2_l1.png": "4dcd9da657f6a76c",
-    "assets/sprites/foliage/oak_2_l2.png": "8edf3c99fcb07e3e",
-    "assets/sprites/foliage/shrub_0.png": "055abc82c788dfef",
-    "assets/sprites/foliage/shrub_1.png": "00364e16687d0a3a",
-    "assets/sprites/foliage/shrub_2.png": "0cd2cdcf19126bd3",
-    "assets/sprites/foliage/shrub_berry_0.png": "f6d9600729bd78d8",
-    "assets/sprites/foliage/shrub_dark_0.png": "57fba930f289622e"
+    "assets/sprites/foliage/autumn_0_l0.png": "366065c17afcb420",
+    "assets/sprites/foliage/autumn_0_l1.png": "5119a8d4a9c67e38",
+    "assets/sprites/foliage/autumn_0_l2.png": "a5a5adb372d84345",
+    "assets/sprites/foliage/autumn_1_l0.png": "3f15882df70da502",
+    "assets/sprites/foliage/autumn_1_l1.png": "33e1aba05fadca33",
+    "assets/sprites/foliage/autumn_1_l2.png": "66dad7665e3ba21b",
+    "assets/sprites/foliage/autumn_2_l0.png": "b3d32dd2e473a644",
+    "assets/sprites/foliage/autumn_2_l1.png": "6a35161ddd9b6cdb",
+    "assets/sprites/foliage/autumn_2_l2.png": "c1641b8ab7cdbb38",
+    "assets/sprites/foliage/beech_0_l0.png": "844a3d98919b5456",
+    "assets/sprites/foliage/beech_0_l1.png": "2f7c7e961d8fbe99",
+    "assets/sprites/foliage/beech_0_l2.png": "69122c99f933f231",
+    "assets/sprites/foliage/beech_1_l0.png": "9bcb24808cae2dbd",
+    "assets/sprites/foliage/beech_1_l1.png": "ae71ec154dd0aa71",
+    "assets/sprites/foliage/beech_1_l2.png": "47ac35c41a80acae",
+    "assets/sprites/foliage/beech_2_l0.png": "578bf62cc88e93e3",
+    "assets/sprites/foliage/beech_2_l1.png": "d4898b681d390dd6",
+    "assets/sprites/foliage/beech_2_l2.png": "e3e39e121ccc6dd5",
+    "assets/sprites/foliage/conifer_0_l0.png": "b785111d75a9f77f",
+    "assets/sprites/foliage/conifer_0_l1.png": "e033b57380ec478f",
+    "assets/sprites/foliage/conifer_0_l2.png": "2d93aa11c49c6d2d",
+    "assets/sprites/foliage/conifer_1_l0.png": "141b45fc329a85b3",
+    "assets/sprites/foliage/conifer_1_l1.png": "05e9b930b6079819",
+    "assets/sprites/foliage/conifer_1_l2.png": "4c580751b9590433",
+    "assets/sprites/foliage/conifer_2_l0.png": "53f6143d43dc8e0c",
+    "assets/sprites/foliage/conifer_2_l1.png": "4a9665f20e443c6f",
+    "assets/sprites/foliage/conifer_2_l2.png": "072126d599f1917f",
+    "assets/sprites/foliage/fern_0.png": "ec258a2d245fcc2d",
+    "assets/sprites/foliage/fern_1.png": "57269684c79593df",
+    "assets/sprites/foliage/fern_2.png": "8bef8f784979dac2",
+    "assets/sprites/foliage/fern_3.png": "54457d29a933cc7e",
+    "assets/sprites/foliage/light_0_l0.png": "ea25a966f0f3963d",
+    "assets/sprites/foliage/light_0_l1.png": "5beb2dc369e582d5",
+    "assets/sprites/foliage/light_0_l2.png": "c682ec227ed37686",
+    "assets/sprites/foliage/light_1_l0.png": "9d6cd78d501e39ad",
+    "assets/sprites/foliage/light_1_l1.png": "47cc22c0b1bee6af",
+    "assets/sprites/foliage/light_1_l2.png": "33d6f043da16fccf",
+    "assets/sprites/foliage/light_2_l0.png": "e03bc7c807fde1ad",
+    "assets/sprites/foliage/light_2_l1.png": "e4b3aee999056c4b",
+    "assets/sprites/foliage/light_2_l2.png": "09cc49a1d33e5a52",
+    "assets/sprites/foliage/oak_0_l0.png": "db0d8d9eec0c9afa",
+    "assets/sprites/foliage/oak_0_l1.png": "3ea94c404bfa9cd1",
+    "assets/sprites/foliage/oak_0_l2.png": "8a59502653243356",
+    "assets/sprites/foliage/oak_1_l0.png": "dc3e391f648aea92",
+    "assets/sprites/foliage/oak_1_l1.png": "afd7d6190bd0133e",
+    "assets/sprites/foliage/oak_1_l2.png": "3620e0b0c2189671",
+    "assets/sprites/foliage/oak_2_l0.png": "afbec9b050906f1c",
+    "assets/sprites/foliage/oak_2_l1.png": "6dce83d83ea43e58",
+    "assets/sprites/foliage/oak_2_l2.png": "b5042e7b655eda62",
+    "assets/sprites/foliage/shrub_0.png": "f6d2fcb89292fd5b",
+    "assets/sprites/foliage/shrub_1.png": "cd3d4e873b37ad8e",
+    "assets/sprites/foliage/shrub_2.png": "ad0e8b3652e23d9e",
+    "assets/sprites/foliage/shrub_berry_0.png": "2dc1580e928f88a1",
+    "assets/sprites/foliage/shrub_dark_0.png": "8e97bd2fee22b5e2"
    },
    "generator_version": "0.1.0",
    "seed": 42

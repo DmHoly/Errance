@@ -32,10 +32,7 @@ func _ready() -> void:
 
 
 func _build_nodes() -> void:
-	if not RenderingServer.global_shader_parameter_get_list().has(&"hd2d_camera_pos"):
-		RenderingServer.global_shader_parameter_add("hd2d_camera_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 100, 0))
-	if not RenderingServer.global_shader_parameter_get_list().has(&"hd2d_focus_pos"):
-		RenderingServer.global_shader_parameter_add("hd2d_focus_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+	HD2DOcclusionManager.ensure_globals()
 	environment = Environment.new()
 	_sky_mat = ProceduralSkyMaterial.new()
 	_sky_mat.sky_curve = 0.12

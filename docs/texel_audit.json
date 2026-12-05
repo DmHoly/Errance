@@ -1,0 +1,767 @@
+{
+  "assets": [
+    {
+      "count": 7,
+      "kind": "mesh",
+      "name": "HearthRing",
+      "scale_max": 0.75,
+      "scale_min": 0.75,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 12,
+      "kind": "mesh",
+      "name": "Rocks_rock_3",
+      "scale_max": 1.13,
+      "scale_min": 0.62,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 11,
+      "kind": "mesh",
+      "name": "Rocks_rock_1",
+      "scale_max": 1.06,
+      "scale_min": 0.59,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 11,
+      "kind": "mesh",
+      "name": "Rocks_rock_0",
+      "scale_max": 1.13,
+      "scale_min": 0.48,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 12,
+      "kind": "mesh",
+      "name": "Rocks_rock_2",
+      "scale_max": 1.0,
+      "scale_min": 0.47,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 2,
+      "kind": "mesh",
+      "name": "Dead_log_0",
+      "scale_max": 1.1,
+      "scale_min": 1.1,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 3,
+      "kind": "mesh",
+      "name": "Dead_log_1",
+      "scale_max": 1.1,
+      "scale_min": 1.1,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 3,
+      "kind": "mesh",
+      "name": "Dead_stump_0",
+      "scale_max": 1.1,
+      "scale_min": 1.1,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 83,
+      "kind": "mesh",
+      "name": "Trunks_tree_pine_2",
+      "scale_max": 2.0,
+      "scale_min": 0.86,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 92,
+      "kind": "mesh",
+      "name": "Trunks_tree_pine_0",
+      "scale_max": 2.2,
+      "scale_min": 0.85,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 9,
+      "kind": "mesh",
+      "name": "Trunks_tree_beech_1",
+      "scale_max": 1.5,
+      "scale_min": 0.87,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 12,
+      "kind": "mesh",
+      "name": "Trunks_tree_beech_0",
+      "scale_max": 1.24,
+      "scale_min": 0.89,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 89,
+      "kind": "mesh",
+      "name": "Trunks_tree_pine_1",
+      "scale_max": 1.25,
+      "scale_min": 0.86,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 10,
+      "kind": "mesh",
+      "name": "Trunks_tree_beech_2",
+      "scale_max": 1.15,
+      "scale_min": 0.85,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 9,
+      "kind": "mesh",
+      "name": "Trunks_tree_oak_0",
+      "scale_max": 1.36,
+      "scale_min": 1.02,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 8,
+      "kind": "mesh",
+      "name": "Trunks_tree_oak_2",
+      "scale_max": 1.4,
+      "scale_min": 1.09,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 4,
+      "kind": "mesh",
+      "name": "Trunks_tree_birch_2",
+      "scale_max": 1.28,
+      "scale_min": 1.13,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 8,
+      "kind": "mesh",
+      "name": "Trunks_tree_oak_1",
+      "scale_max": 1.47,
+      "scale_min": 1.03,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 6,
+      "kind": "mesh",
+      "name": "Trunks_tree_birch_1",
+      "scale_max": 1.5,
+      "scale_min": 1.11,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 4,
+      "kind": "mesh",
+      "name": "Trunks_tree_birch_0",
+      "scale_max": 1.42,
+      "scale_min": 1.1,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 2,
+      "kind": "mesh",
+      "name": "Trunks_tree_dead_0",
+      "scale_max": 1.46,
+      "scale_min": 1.11,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 4,
+      "kind": "mesh",
+      "name": "Trunks_tree_dead_1",
+      "scale_max": 1.37,
+      "scale_min": 1.09,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "count": 214,
+      "kind": "sprite",
+      "name": "Veg_beech_0_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 214,
+      "kind": "sprite",
+      "name": "Veg_beech_0_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 214,
+      "kind": "sprite",
+      "name": "Veg_beech_0_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 218,
+      "kind": "sprite",
+      "name": "Veg_beech_2_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 218,
+      "kind": "sprite",
+      "name": "Veg_beech_2_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 218,
+      "kind": "sprite",
+      "name": "Veg_beech_2_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 230,
+      "kind": "sprite",
+      "name": "Veg_beech_1_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 230,
+      "kind": "sprite",
+      "name": "Veg_beech_1_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 230,
+      "kind": "sprite",
+      "name": "Veg_beech_1_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 161,
+      "kind": "sprite",
+      "name": "Veg_shrub_dark_0",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.5,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 158,
+      "kind": "sprite",
+      "name": "Veg_shrub_1",
+      "scale_max": 1.12,
+      "scale_min": 0.91,
+      "texels_per_unit_max": 35.3,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 262,
+      "kind": "sprite",
+      "name": "Veg_fern_1",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.6,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 272,
+      "kind": "sprite",
+      "name": "Veg_fern_3",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.6,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 258,
+      "kind": "sprite",
+      "name": "Veg_fern_2",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.6,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 6579,
+      "kind": "sprite",
+      "name": "Veg_conifer_0_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6579,
+      "kind": "sprite",
+      "name": "Veg_conifer_0_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6579,
+      "kind": "sprite",
+      "name": "Veg_conifer_0_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6609,
+      "kind": "sprite",
+      "name": "Veg_conifer_1_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6609,
+      "kind": "sprite",
+      "name": "Veg_conifer_1_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6609,
+      "kind": "sprite",
+      "name": "Veg_conifer_1_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6613,
+      "kind": "sprite",
+      "name": "Veg_conifer_2_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6613,
+      "kind": "sprite",
+      "name": "Veg_conifer_2_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 6613,
+      "kind": "sprite",
+      "name": "Veg_conifer_2_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 219,
+      "kind": "sprite",
+      "name": "Veg_oak_0_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 219,
+      "kind": "sprite",
+      "name": "Veg_oak_0_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 219,
+      "kind": "sprite",
+      "name": "Veg_oak_0_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 214,
+      "kind": "sprite",
+      "name": "Veg_oak_1_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 214,
+      "kind": "sprite",
+      "name": "Veg_oak_1_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 214,
+      "kind": "sprite",
+      "name": "Veg_oak_1_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 217,
+      "kind": "sprite",
+      "name": "Veg_oak_2_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 217,
+      "kind": "sprite",
+      "name": "Veg_oak_2_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 217,
+      "kind": "sprite",
+      "name": "Veg_oak_2_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.6
+    },
+    {
+      "count": 11,
+      "kind": "sprite",
+      "name": "Veg_autumn_0_l0",
+      "scale_max": 1.06,
+      "scale_min": 0.96,
+      "texels_per_unit_max": 33.4,
+      "texels_per_unit_min": 30.2
+    },
+    {
+      "count": 11,
+      "kind": "sprite",
+      "name": "Veg_autumn_0_l1",
+      "scale_max": 1.06,
+      "scale_min": 0.96,
+      "texels_per_unit_max": 33.4,
+      "texels_per_unit_min": 30.2
+    },
+    {
+      "count": 11,
+      "kind": "sprite",
+      "name": "Veg_autumn_0_l2",
+      "scale_max": 1.06,
+      "scale_min": 0.96,
+      "texels_per_unit_max": 33.4,
+      "texels_per_unit_min": 30.2
+    },
+    {
+      "count": 12,
+      "kind": "sprite",
+      "name": "Veg_autumn_1_l0",
+      "scale_max": 1.05,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.8,
+      "texels_per_unit_min": 30.3
+    },
+    {
+      "count": 12,
+      "kind": "sprite",
+      "name": "Veg_autumn_1_l1",
+      "scale_max": 1.05,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.8,
+      "texels_per_unit_min": 30.3
+    },
+    {
+      "count": 12,
+      "kind": "sprite",
+      "name": "Veg_autumn_1_l2",
+      "scale_max": 1.05,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.8,
+      "texels_per_unit_min": 30.3
+    },
+    {
+      "count": 17,
+      "kind": "sprite",
+      "name": "Veg_autumn_2_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.96,
+      "texels_per_unit_max": 33.3,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 17,
+      "kind": "sprite",
+      "name": "Veg_autumn_2_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.96,
+      "texels_per_unit_max": 33.3,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 17,
+      "kind": "sprite",
+      "name": "Veg_autumn_2_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.96,
+      "texels_per_unit_max": 33.3,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 19,
+      "kind": "sprite",
+      "name": "Veg_light_0_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.6,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 19,
+      "kind": "sprite",
+      "name": "Veg_light_0_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.6,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 19,
+      "kind": "sprite",
+      "name": "Veg_light_0_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.6,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 29,
+      "kind": "sprite",
+      "name": "Veg_light_1_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 29,
+      "kind": "sprite",
+      "name": "Veg_light_1_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 29,
+      "kind": "sprite",
+      "name": "Veg_light_1_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.0,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 24,
+      "kind": "sprite",
+      "name": "Veg_light_2_l0",
+      "scale_max": 1.08,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.6,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 24,
+      "kind": "sprite",
+      "name": "Veg_light_2_l1",
+      "scale_max": 1.08,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.6,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 24,
+      "kind": "sprite",
+      "name": "Veg_light_2_l2",
+      "scale_max": 1.08,
+      "scale_min": 0.95,
+      "texels_per_unit_max": 33.6,
+      "texels_per_unit_min": 29.7
+    },
+    {
+      "count": 965,
+      "kind": "sprite",
+      "name": "Veg_mushroom_0",
+      "scale_max": 1.12,
+      "scale_min": 1.0,
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 669,
+      "kind": "sprite",
+      "name": "Veg_tall_0",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.6,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 155,
+      "kind": "sprite",
+      "name": "Veg_shrub_0",
+      "scale_max": 1.12,
+      "scale_min": 0.91,
+      "texels_per_unit_max": 35.3,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 652,
+      "kind": "sprite",
+      "name": "Veg_tall_1",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.6,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 289,
+      "kind": "sprite",
+      "name": "Veg_fern_0",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.6,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 142,
+      "kind": "sprite",
+      "name": "Veg_shrub_berry_0",
+      "scale_max": 1.12,
+      "scale_min": 0.9,
+      "texels_per_unit_max": 35.5,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 10,
+      "kind": "sprite",
+      "name": "Veg_flower_2",
+      "scale_max": 1.12,
+      "scale_min": 0.93,
+      "texels_per_unit_max": 34.4,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 140,
+      "kind": "sprite",
+      "name": "Veg_shrub_2",
+      "scale_max": 1.12,
+      "scale_min": 0.91,
+      "texels_per_unit_max": 35.2,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 11,
+      "kind": "sprite",
+      "name": "Veg_flower_3",
+      "scale_max": 1.12,
+      "scale_min": 0.91,
+      "texels_per_unit_max": 35.1,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 13,
+      "kind": "sprite",
+      "name": "Veg_flower_0",
+      "scale_max": 1.12,
+      "scale_min": 0.94,
+      "texels_per_unit_max": 34.1,
+      "texels_per_unit_min": 28.6
+    },
+    {
+      "count": 9,
+      "kind": "sprite",
+      "name": "Veg_flower_1",
+      "scale_max": 1.12,
+      "scale_min": 0.93,
+      "texels_per_unit_max": 34.3,
+      "texels_per_unit_min": 28.6
+    }
+  ],
+  "others": [
+    {
+      "kind": "ground",
+      "name": "Terrain (textures de sol)",
+      "note": "textures 32 px = 1 unité, 64 px = 2 unités",
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    },
+    {
+      "kind": "character",
+      "name": "Player/Sprite",
+      "texels_per_unit_max": 32.0,
+      "texels_per_unit_min": 32.0
+    }
+  ],
+  "target": 32.0
+}

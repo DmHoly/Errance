@@ -36,110 +36,181 @@ def _field(g, w: int, h: int, n_puffs: int, spread: tuple[float, float], base_r:
     return f
 
 
+# Grammaire de feuille : bord = largeur(u) le long de la nervure médiane (u de 0 à 1).
+def _leaf_width(kind: str, u: float) -> float:
+    base = np.sin(np.pi * min(max(u, 0), 1)) ** (.8 if kind != "light" else 1.1)
+    if kind in ("oak", "autumn"):
+        return base * (1 + .38 * np.sin(u * 3.0 * np.pi))                  # lobes
+    if kind == "beech":
+        return base * (1 - .25 * u)                                        # ovale pointu
+    return base * (1 - .5 * u)                                             # bouleau : triangulaire
+
+
+def _draw_leaf(cv, zb, x: float, y: float, ang: float, L: float, Wd: float, kind: str, pal, tone: float, depth: float, light_ang: float) -> None:
+    h, w = cv.shape[:2]
+    ca, sa = np.cos(ang), np.sin(ang)
+    r = int(L) + 2
+    for yy in range(int(y) - r, int(y) + r + 1):
+        for xx in range(int(x) - r, int(x) + r + 1):
+            if not (0 <= xx < w and 0 <= yy < h):
+                continue
+            dx, dy = xx + .5 - x, yy + .5 - y
+            u = (dx * ca + dy * sa) / L
+            v = (-dx * sa + dy * ca)
+            if 0 <= u <= 1 and abs(v) <= Wd * .5 * _leaf_width(kind, u) + .15 and depth >= zb[yy, xx]:
+                side = v / (Wd * .5 + 1e-6)                                # face éclairée d'un côté de la nervure
+                t = tone + (.35 if side * np.cos(light_ang - ang) > 0 else -.25) + (.3 if abs(v) < .45 else 0)
+                idx = int(np.clip(np.floor(t + .5), 0, len(pal) - 1))
+                cv[yy, xx, :3] = pal[idx]
+                cv[yy, xx, 3] = 255
+                zb[yy, xx] = depth
+
+
+def _twig(cv, x0: float, y0: float, ang: float, ln: float, pal_bark) -> list[tuple[float, float, float]]:
+    pts = []
+    h, w = cv.shape[:2]
+    for s in range(int(ln)):
+        x, y = x0 + np.cos(ang) * s, y0 + np.sin(ang) * s
+        xi, yi = int(x), int(y)
+        if 0 <= xi < w and 0 <= yi < h and cv[yi, xi, 3] == 0:
+            cv[yi, xi, :3] = pal_bark
+            cv[yi, xi, 3] = 255
+        pts.append((x, y, ang))
+    return pts
+
+
 def leaf_cluster(seed: int, family: str, layer: int, w: int = 96, h: int = 78) -> np.ndarray:
-    """layer 0 : fond sombre dense ; 1 : milieu ; 2 : avant clair clairsemé (la lumière passe)."""
-    g = rng(seed, "cluster", family, str(layer))
+    """Amas de feuillage généré par grammaire : rameaux ramifiés dont les nœuds portent des feuilles alternes (angle divergent 137,5°),
+    feuilles dessinées selon le profil de l'espèce, teinte pilotée par l'éclairage de l'amas (sphère) + un décalage par rameau (variation
+    structurée, pas de bruit pixel par pixel). layer 0 : fond sombre dense ; 1 : milieu ; 2 : avant clair et clairsemé."""
+    g = rng(seed, "cluster2", family, str(layer))
     pal = PALETTES[family]
-    f = _field(g, w, h, int(w * h / 600) + int(g.integers(0, 3)), (.2, .16), (.18, .3))
+    kind = "oak" if family in ("oak",) else ("autumn" if family == "autumn" else ("beech" if family == "beech" else "light"))
+    f = _field(g, w, h, int(w * h / 650) + int(g.integers(0, 3)), (.2, .16), (.17, .28))
     gy, gx = np.gradient(f)
     nrm = np.stack([-gx * 4, -gy * 4, np.clip(f, 0, 1) + .3], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-9
     lam = np.clip((nrm * LIGHT).sum(-1), -1, 1)
     cv = np.zeros((h, w, 4), np.uint8)
-    thr = {0: .18, 1: .3, 2: .42}[layer]
-    keep = {0: .97, 1: .9, 2: .66}[layer]
-    shift = {0: -1.3, 1: 0.0, 2: 1.1}[layer]
-    order = [(y, x) for y in range(0, h, 2) for x in range(0, w, 2)]
-    g.shuffle(order)
-    for y, x in order:
-        yy, xx = min(h - 1, y + 1), min(w - 1, x + 1)
-        if f[yy, xx] < thr + g.uniform(-.08, .08) or g.random() > keep:
-            continue
-        # chaque touffe : 2 à 3 pixels de large, teinte selon l'éclairage local, l'altitude (ombre propre en bas) et un aléa par touffe
-        under = (y / h - .5) * .9
-        t = 3.2 + lam[yy, xx] * 2.2 + shift - max(0.0, under) * 1.8 + g.normal(0, .55) + (f[yy, xx] - .5) * 1.2
-        idx = int(np.clip(np.floor(t + (_bayer_at(h, w)[yy, xx] - .5) * .5 + .5), 0, len(pal) - 1))
-        dw, dh = int(g.integers(2, 4)), int(g.integers(2, 3))
-        cv[y:y + dh, x:x + dw, :3] = pal[idx]
-        cv[y:y + dh, x:x + dw, 3] = 255
-        if g.random() < .18 and idx >= 3:                                # brillance de feuille
-            cv[y, x, :3] = pal[min(len(pal) - 1, idx + 1)]
-    # trouées : retire quelques groupes de pixels pour que le ciel / les branches se lisent entre les amas
-    holes = int({0: 2, 1: 5, 2: 9}[layer] * w * h / 3300) + 1
+    zb = np.full((h, w), -1e9)
+    shift = {0: -1.3, 1: 0.0, 2: 1.2}[layer]
+    n_leaves = int({0: 800, 1: 560, 2: 260}[layer] * w * h / 7500)
+    Lf, Wf = {0: (9.0, 5.2), 1: (8.0, 4.8), 2: (6.5, 4.0)}[layer]
+    if kind == "light":
+        Lf, Wf = Lf * .8, Wf * .85
+    bark = (62, 44, 34)
+    placed = 0
+    guard = 0
+    light_ang = np.arctan2(LIGHT[1], LIGHT[0])
+    while placed < n_leaves and guard < 1500:
+        guard += 1
+        # un rameau part d'un point de l'enveloppe, dirigé vers l'extérieur ; ramifications d'ordre 2
+        for _ in range(60):
+            x0, y0 = g.uniform(4, w - 4), g.uniform(4, h - 4)
+            if f[int(y0), int(x0)] > .35:
+                break
+        out = np.arctan2(y0 - h / 2, x0 - w / 2) + g.normal(0, .5)
+        twig_tone = g.normal(0, .55)
+        queue = [(x0, y0, out, g.uniform(9, 15), 0)]
+        while queue:
+            x, y, a, ln, order = queue.pop()
+            pts = _twig(cv, x, y, a, ln, bark) if layer < 2 else [(x + np.cos(a) * s, y + np.sin(a) * s, a) for s in range(int(ln))]
+            side = 1 if g.random() < .5 else -1
+            for k, (px, py, pa) in enumerate(pts):
+                if k % 2 == 1 or k == len(pts) - 1:
+                    side = -side                                         # feuilles alternes
+                    la = pa + side * np.radians(g.uniform(35, 70)) + (0 if k < len(pts) - 1 else -side * .9)
+                    ix, iy = int(np.clip(px, 0, w - 1)), int(np.clip(py, 0, h - 1))
+                    if f[iy, ix] < .22:
+                        continue
+                    under = max(0.0, iy / h - .45) * 2.2
+                    tone = 3.2 + lam[iy, ix] * 2.1 + shift + twig_tone - under + (f[iy, ix] - .5)
+                    _draw_leaf(cv, zb, px, py, la, Lf * g.uniform(.85, 1.15), Wf * g.uniform(.85, 1.15), kind, pal, tone, f[iy, ix] + g.uniform(0, .15), light_ang)
+                    placed += 1
+                if order < 2 and k > 2 and k % 4 == 0 and g.random() < .8:
+                    queue.append((px, py, pa + side * np.radians(g.uniform(35, 60)), ln * .6, order + 1))
+    holes = int({0: 1, 1: 3, 2: 6}[layer] * w * h / 3300)
+    yy2, xx2 = np.mgrid[0:h, 0:w]
     for _ in range(holes):
-        cx, cy, r = int(g.integers(4, w - 4)), int(g.integers(4, h - 4)), int(g.integers(2, 5))
-        yy2, xx2 = np.mgrid[0:h, 0:w]
+        cx, cy, r = int(g.integers(4, w - 4)), int(g.integers(4, h - 4)), int(g.integers(2, 4))
         cv[((xx2 - cx) ** 2 + (yy2 - cy) ** 2) < r * r, 3] = 0
     return cv
 
 
-def conifer_frond(seed: int, layer: int, w: int = 72, h: int = 52) -> np.ndarray:
-    """Étage de branche de conifère : masse large et plate de touffes d'aiguilles, bord inférieur en pointes retombantes."""
-    g = rng(seed, "frond", str(layer))
+def conifer_frond(seed: int, layer: int, w: int = 72, h: int = 56) -> np.ndarray:
+    """Étage de conifère par grammaire à chevrons : de l'axe partent des ramilles qui retombent ; chaque ramille porte des paires d'aiguilles
+    à angle constant vers l'avant, plus courtes vers l'extrémité."""
+    g = rng(seed, "frond2", str(layer))
     pal = PALETTES["conifer"]
     cv = np.zeros((h, w, 4), np.uint8)
-    yy, xx = np.mgrid[0:h, 0:w] + .5
-    f = np.zeros((h, w))
-    for _ in range(int(g.integers(5, 8))):
-        cx, cy = w / 2 + g.normal(0, w * .2), h * .42 + g.normal(0, h * .07)
-        rx, ry = g.uniform(.16, .26) * w, g.uniform(.2, .3) * h
-        f = np.maximum(f, np.clip(1 - ((xx - cx) / rx) ** 2 - ((yy - cy) / ry) ** 2, 0, 1) ** .6)
-    gy, gx = np.gradient(f)
-    nrm = np.stack([-gx * 4, -gy * 4, f + .3], -1)
-    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-9
-    lam = np.clip((nrm * LIGHT).sum(-1), -1, 1)
-    shift = {0: -1.2, 1: 0.0, 2: 1.0}[layer]
-    keep = {0: .97, 1: .9, 2: .7}[layer]
-    for y in range(0, h - 2, 2):
-        for x in range(0, w - 2, 2):
-            if f[y + 1, x + 1] < .22 or g.random() > keep:
-                continue
-            t = 3.1 + lam[y + 1, x + 1] * 2.0 + shift - max(0.0, (y / h - .35)) * 2.4 + g.normal(0, .5)
-            idx = int(np.clip(np.floor(t + (_bayer_at(h, w)[y, x] - .5) * .5 + .5), 0, len(pal) - 1))
-            cv[y:y + 3, x:x + 2, :3] = pal[idx]
-            cv[y:y + 3, x:x + 2, 3] = 255
-    for x in range(1, w - 1):                                              # pointes retombantes
-        col = np.nonzero(cv[:, x, 3])[0]
-        if len(col) and g.random() < .55:
-            yb = int(col.max())
-            for j in range(1, int(g.integers(2, 7))):
-                if yb + j < h:
-                    cv[yb + j, x, :3] = pal[max(0, int(np.clip(2 + shift, 0, 6)))]
-                    cv[yb + j, x, 3] = 255
+    zb = np.full((h, w), -1e9)
+    shift = {0: -1.3, 1: 0.0, 2: 1.0}[layer]
+    n = {0: 15, 1: 13, 2: 9}[layer]
+    ox, oy = w / 2, 5.0
+    for i in range(n):
+        side = (i - (n - 1) / 2) / ((n - 1) / 2)
+        a0 = np.pi / 2 + side * np.radians(g.uniform(52, 72))
+        ln = g.uniform(30, 44) * (1 - .2 * abs(side))
+        depth = g.uniform(0, 1)
+        x, y, a = ox + g.normal(0, 3), oy + g.normal(0, 1), a0
+        for s in range(int(ln)):
+            a += (np.pi / 2 - a) * .05 + side * .012                     # la ramille s'incurve vers le bas
+            x += np.cos(a) * .95
+            y += np.sin(a) * .95
+            t = s / ln
+            xi, yi = int(x), int(y)
+            if not (0 <= xi < w - 1 and 0 <= yi < h - 1):
+                break
+            lam = -side * .5 + (.4 - t * .8)
+            tone = int(np.clip(2.6 + lam * 2 + shift + depth, 0, len(pal) - 1))
+            if depth >= zb[yi, xi]:
+                cv[yi, xi, :3] = pal[max(0, tone - 1)]
+                cv[yi, xi, 3] = 255
+                zb[yi, xi] = depth
+            if s > 1:                                    # paire d'aiguilles
+                nl = max(2, int(8 * (1 - t) + 2))
+                for sd in (-1, 1):
+                    na = a + sd * np.radians(58)
+                    for k in range(1, nl):
+                        nx, ny = int(x + np.cos(na) * k), int(y + np.sin(na) * k * .9)
+                        if 0 <= nx < w and 0 <= ny < h and depth + .05 >= zb[ny, nx]:
+                            cv[ny, nx, :3] = pal[int(np.clip(tone + (1 if sd * side > 0 else 0), 0, len(pal) - 1))]
+                            cv[ny, nx, 3] = 255
+                            zb[ny, nx] = depth + .05
     return cv
 
 
 def fern_big(seed: int, w: int = 64, h: int = 40) -> np.ndarray:
-    """Fougère à frondes arquées, folioles en paires, pointes claires ; sans contour."""
-    g = rng(seed, "fernbig")
+    """Fougère pinnée : frondes arquées dont le rachis porte des paires de pinnules symétriques, longueur en fuseau (max au milieu), pointe enroulée."""
+    g = rng(seed, "fern2")
     pal = PALETTES["fern"]
     cv = np.zeros((h, w, 4), np.uint8)
-    cx, base = w / 2, h - 1
     n = int(g.integers(6, 9))
     for i in range(n):
         side = (i - (n - 1) / 2) / ((n - 1) / 2)
-        L = g.uniform(24, 34) * (1 - .22 * abs(side))
-        ang0 = np.pi / 2 - side * 1.3 + g.normal(0, .1)
-        prev = np.array([cx, base])
-        for s in range(int(L * 1.6)):
-            u = s / (L * 1.6)
-            ang = ang0 + side * u * u * 2.6                            # retombe en bout de fronde
-            p = prev + np.array([np.cos(ang), -np.sin(ang)]) * .9
-            x, y = int(round(p[0])), int(round(p[1]))
-            if 0 <= x < w and 0 <= y < h:
-                cv[y, x, :3] = pal[2]
-                cv[y, x, 3] = 255
-                if s % 2 == 0 and 0.12 < u < .97:
-                    ll = (1 - u) * 6 + 1.5
-                    for k in (-1, 1):
-                        for j in range(1, int(ll)):
-                            lx = int(round(p[0] + k * j * .95))
-                            ly = int(round(p[1] + j * .45 - 0 * k))
-                            if 0 <= lx < w and 0 <= ly < h and cv[ly, lx, 3] == 0:
-                                tone = 3 + (j < ll * .5) + (k < 0) + (u > .6)
-                                cv[ly, lx, :3] = pal[min(len(pal) - 1, int(tone))]
-                                cv[ly, lx, 3] = 255
-            prev = p
+        L = g.uniform(26, 36) * (1 - .18 * abs(side))
+        a = np.pi / 2 - side * np.radians(g.uniform(55, 80))               # angle depuis l'horizontale
+        x, y = w / 2 + side * 2, h - 2
+        for s in range(int(L)):
+            u = s / L
+            a += -side * (.015 + .06 * u * u) * 1.0                        # arque, curl final
+            x += np.cos(a) * 1.0
+            y -= np.sin(a) * 1.0
+            xi, yi = int(round(x)), int(round(y))
+            if not (0 <= xi < w and 0 <= yi < h):
+                break
+            cv[yi, xi, :3] = pal[1]
+            cv[yi, xi, 3] = 255
+            if s >= 3 and s % 2 == 1 and u < .97:
+                ll = max(1.0, 7.0 * np.sin(np.pi * (u ** .8)) * (1 - .15 * abs(side)))
+                for sd in (-1, 1):
+                    pa = a + sd * np.radians(62)
+                    for k in range(1, int(ll) + 1):
+                        nx, ny = int(round(x + np.cos(pa) * k)), int(round(y - np.sin(pa) * k * .8 + k * .25))
+                        if 0 <= nx < w and 0 <= ny < h:
+                            tone = 3 + (sd < 0) + (k > ll * .6) * (1 if u > .4 else 0)
+                            cv[ny, nx, :3] = pal[int(min(tone, len(pal) - 1))]
+                            cv[ny, nx, 3] = 255
     return cv
 
 
