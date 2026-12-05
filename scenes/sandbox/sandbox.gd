@@ -89,8 +89,6 @@ func _heights_and_kinds() -> Array:
 				var n := _hash2(x, z)
 				if n > 0.93:
 					kind = "grass_flowers"
-				if (x > 10 and x < 14 and z > 12 and z < 15) or (x == 13 and z > 14):
-					kind = "dirt" if n > 0.35 else kind
 			h[z * W + x] = hh
 			k[z * W + x] = kind
 	return [h, k]
@@ -137,17 +135,11 @@ func _scatter_tufts(kinds: PackedStringArray) -> void:
 				var p := Vector3(x + _rng.randf(), terrain.height_cell(x, z), z + _rng.randf())
 				sets[set_i].append(Transform3D(Basis().scaled(Vector3.ONE * _rng.randf_range(0.8, 1.3)), p))
 	for i in NUM_TUFT_SETS:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = tex
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-		mat.alpha_scissor_threshold = 0.5
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		mat.billboard_keep_scale = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.uv1_scale = Vector3(1.0 / NUM_TUFT_SETS, 1, 1)
-		mat.uv1_offset = Vector3(float(i) / NUM_TUFT_SETS, 0, 0)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://addons/hd2d/shaders/foliage.gdshader")
+		mat.set_shader_parameter("albedo_tex", tex)
+		mat.set_shader_parameter("atlas_scale", Vector2(1.0 / NUM_TUFT_SETS, 1.0))
+		mat.set_shader_parameter("atlas_offset", Vector2(float(i) / NUM_TUFT_SETS, 0.0))
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -335,6 +327,8 @@ func _build_camera() -> void:
 	cam.name = "Camera"
 	cam.profile = HD2DCameraProfile.new()
 	cam.profile.distance = 18.0
+	cam.profile.pitch_deg = 44.0
+	cam.zoom = 1.25
 	cam.target = player
 	cam.bounds = Rect2(7.0, 7.0, 16.0, 16.0)
 	cam.current = true

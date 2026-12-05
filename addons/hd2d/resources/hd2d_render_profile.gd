@@ -20,11 +20,11 @@ extends HD2DProfile
 
 @export_group("Profondeur de champ (CameraAttributesPractical)")
 @export var dof_enabled := true
-@export_range(0.0, 2.0, 0.01) var dof_amount := 0.1             ## dof_blur_amount
-@export_range(0.0, 3.0, 0.01) var dof_far_start := 1.25         ## début du flou lointain, en multiples de la distance caméra-cible
-@export_range(0.0, 3.0, 0.01) var dof_far_transition := 1.2     ## largeur de la transition lointaine, en multiples de la distance caméra-cible
-@export_range(0.0, 1.5, 0.01) var dof_near_end := 0.55          ## fin du flou proche, en multiples de la distance caméra-cible
-@export_range(0.0, 3.0, 0.01) var dof_near_transition := 0.35
+@export_range(0.0, 2.0, 0.01) var dof_amount := 0.45             ## dof_blur_amount
+@export_range(0.0, 3.0, 0.01) var dof_far_start := 1.08         ## début du flou lointain, en multiples de la distance caméra-cible
+@export_range(0.0, 3.0, 0.01) var dof_far_transition := 0.9     ## largeur de la transition lointaine, en multiples de la distance caméra-cible
+@export_range(0.0, 1.5, 0.01) var dof_near_end := 0.5          ## fin du flou proche, en multiples de la distance caméra-cible
+@export_range(0.0, 3.0, 0.01) var dof_near_transition := 0.4
 
 @export_group("Brouillard")
 @export var fog_enabled := true
@@ -39,5 +39,5 @@ extends HD2DProfile
 @export_enum("Linear", "Reinhard", "Filmic", "ACES", "AgX") var tonemap_mode := 3
 @export_range(0.1, 4.0, 0.01) var exposure := 1.0               ## tonemap_exposure
 @export_range(0.5, 2.0, 0.01) var contrast := 1.08              ## adjustment_contrast
-@export_range(0.0, 2.0, 0.01) var saturation := 1.12            ## adjustment_saturation
+@export_range(0.0, 2.0, 0.01) var saturation := 1.0            ## adjustment_saturation
 @export_range(0.0, 1.0, 0.01) var vignette := 0.22              ## intensité du vignettage (shader canvas_item)

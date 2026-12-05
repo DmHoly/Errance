@@ -267,7 +267,7 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass/albedo.png": "47fcc55e9a9fecd2",
+    "assets/textures/grass/albedo.png": "60d7272d032929d3",
     "assets/textures/grass/height.png": "89c0b63ecdfe0d6e",
     "assets/textures/grass/material.json": "8db1f2414b9eff30",
     "assets/textures/grass/normal.png": "54c30e8a7e0a5035",
@@ -295,7 +295,7 @@
     "size": 64
    },
    "files": {
-    "assets/textures/grass_flowers/albedo.png": "9e3199728bd0ac4b",
+    "assets/textures/grass_flowers/albedo.png": "5f8c850499fdcc55",
     "assets/textures/grass_flowers/height.png": "f6915ff4262b0ad6",
     "assets/textures/grass_flowers/material.json": "775bfafba497030c",
     "assets/textures/grass_flowers/normal.png": "945cf74f1de6cf80",

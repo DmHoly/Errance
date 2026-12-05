@@ -2,9 +2,8 @@
 
 Constaté sur les captures, non résolu :
 - Terrain trop « en blocs » : falaises de terre en bandes continues, bords de mare anguleux. Adoucir (biseaux, coins arrondis) tout en gardant la lisibilité.
-- Profondeur de champ à peine perceptible : régler la distance de mise au point et la transition.
 - Ciel uni derrière le bord de la carte : cadrer pour masquer le bord du diorama ou ajouter un décor lointain.
-- Végétation : touffes en billboard sans vent ; shader de vent à écrire (`foliage.gdshader`). Canopées facettées avec triplanaire : bruyantes, à remplacer par des cartes de feuilles ou un mappage UV propre.
+- Végétation : le vent n'agite que les touffes (`foliage.gdshader`), pas les canopées. Canopées facettées avec triplanaire : bruyantes, à remplacer par des cartes de feuilles ou un mappage UV propre.
 - Sprite du héros : 23 px de haut, provisoire (LoRA). Pas d'attaque, pas de saut. Remplaçable via `tools/asset_factory/sprites/`.
 - Ombre du sprite : proxy circulaire seulement.
 - SDFGI / éclairage indirect non activé (instabilité à évaluer).

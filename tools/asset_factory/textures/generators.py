@@ -10,7 +10,7 @@ import numpy as np
 
 from ..core import apply_ramp, fbm, ramp, rng
 
-GRASS = ramp("#1e4a2c", "#2c6a36", "#3d8a3e", "#58a548", "#7cc060", "#a3d97a")
+GRASS = ramp("#1e4a2c", "#2c6a36", "#3a7d3c", "#4e9444", "#6bab50", "#8cc468")
 GRASS_DRY = ramp("#4a4a24", "#66672e", "#85853a", "#a5a54a", "#c4c25e", "#dedb7e")
 DIRT = ramp("#3b2a22", "#523a2c", "#6b4c38", "#876248", "#a47c5a", "#c19b73")
 SAND = ramp("#a8895a", "#c4a672", "#dcc08c", "#ecd6a2", "#f6e8bc")
