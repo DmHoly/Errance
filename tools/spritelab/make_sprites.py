@@ -1,5 +1,5 @@
 """Sprites d'Errance : génération SDXL (via l'atelier d'assets de Vesti), détourage, réduction au plus proche voisin,
-palette 24 couleurs, poses d'animation générées (marche, roulade, coup, sort) à 2x la résolution du monde.
+palette 24 couleurs. Ne sert plus que pour le Gardien, le coffre et le cœur : le héros et les esprits sont dessinés par rig.py.
 
 Usage : <venv-lab>/bin/python tools/spritelab/make_sprites.py [--only hero ...] [--seed N] [--size 32]
 Variables : ASSETLAB (dossier tools/assetlab de Vesti, défaut ../Vesti/tools/assetlab)"""
@@ -20,20 +20,7 @@ FOES = "small hostile forest spirit creature, round mossy body, glowing red eyes
 GUARD = "huge tragic armored guardian knight with a cracked broken lantern on the belt, dark steel and rust"
 # groupe : (taille du sujet, taille de la case, {pose : description}) ; tout est généré à 2x la résolution du monde
 GROUPS = {
-    "hero": (56, 84, {
-        "s": f"{HERO}, seen from the front, standing",
-        "s_w1": f"{HERO}, seen from the front, walking, left foot stepping forward",
-        "s_w2": f"{HERO}, seen from the front, walking, right foot stepping forward",
-        "e": f"{HERO}, side view facing right, standing",
-        "e_w1": f"{HERO}, side view facing right, walking, left foot stepping forward",
-        "e_w2": f"{HERO}, side view facing right, walking, right foot stepping forward",
-        "n": f"{HERO}, seen from behind, back of the hood, facing away from the viewer",
-        "roll": f"{HERO}, rolling forward in a tumbling dodge roll, curled up into a ball, cloak swirling, motion",
-        "attack": f"{HERO}, side view facing right, swinging the sword in a wide slash, sword extended forward, dynamic action pose",
-        "cast": f"{HERO}, side view facing right, one hand outstretched casting a fire spell, glowing orange magic orb in the palm",
-    }),
-    "enemy": (48, 72, {"": FOES, "w1": f"{FOES}, walking, left foot forward", "w2": f"{FOES}, walking, right foot forward"}),
-    "boss": (112, 150, {"": GUARD, "w1": f"{GUARD}, walking, left foot forward", "w2": f"{GUARD}, walking, right foot forward"}),
+    "boss": (112, 150, {"": GUARD}),
     "chest": (40, 48, {"": "old wooden treasure chest with gold trim and iron corners"}),
     "heart": (28, 32, {"": "glowing red heart pickup with a golden shine"}),
 }

@@ -5,3 +5,4 @@ save.json
 *.egg-info/
 tools/musiclab/out/
 tools/spritelab/out/
+assets/exemple/

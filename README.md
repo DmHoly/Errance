@@ -38,7 +38,8 @@ Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant 
 - [x] magie : un trait de feu (L, E ou Y / LB), 2 charges qui se régénèrent et se rechargent en tuant
 - [x] coffres à reliques (lame, bottes, cœur de pierre, sablier, fiole), un après chaque Gardien
 - [x] arbre de Souvenirs au Foyer : chaque mort rapporte des fragments (1 par panneau, 3 ou plus par ennemi, 35 par Gardien) : se battre rapporte plus que fuir à dépenser en bonus permanents
-- [x] sprites pixel art en double résolution : marche en 4 temps, roulade, coup d’épée, lancer de sort, ennemis et Gardien animés : `tools/spritelab/make_sprites.py`
+- [x] héros et esprits dessinés par le code (`tools/spritelab/rig.py`) en vraies feuilles d'animation : marche 6 images, roulade, coup d'épée, sort, 3 directions
+- [x] rendu HD-2D (`errance/fx.py`) : flou de profondeur, lumière de la lanterne, halo, rayons, particules, vignette (`ERRANCE_FX=0` pour couper)
 - [ ] décor (tuiles) en pixel art, puis rendu HD-2D (lumière, flou de profondeur)
 - [x] musique générée (ACE-Step) : la marche, le Foyer, les Gardiens (M coupe le son) : `tools/musiclab/gen_music.py`
 

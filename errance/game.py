@@ -8,10 +8,13 @@ import os
 import time
 from pathlib import Path
 
+import random
+
 import pygame
 
 from . import meta
 from .controls import Controls
+from .fx import Fx
 from .sim import RELICS, GH, GW, LOCK, PX_H, PX_W, TILE, WALL, WINDUP, WINDUP_BOSS, DT, Input, World
 
 SAVE = Path(os.environ.get("ERRANCE_SAVE", Path(__file__).resolve().parent.parent / "save.json"))
@@ -19,11 +22,11 @@ Z = 2                                          # facteur de rendu : 1 unité du 
 WIN = int(os.environ.get("ERRANCE_SCALE", "2"))
 SPRITES = Path(__file__).resolve().parent.parent / "assets" / "sprites"
 AUDIO = Path(__file__).resolve().parent.parent / "assets" / "audio"
-BIOMES = [  # sol, mur, eau : palette provisoire, remplacée par les vraies tuiles
-    ((58, 84, 62), (34, 48, 40), (40, 70, 96)),
-    ((70, 82, 58), (46, 52, 36), (36, 78, 104)),
-    ((94, 84, 66), (62, 52, 42), (50, 70, 90)),
-    ((66, 70, 86), (38, 40, 56), (34, 60, 98)),
+BIOMES = [  # sol, mur, eau : forêt, prairie, ruines sèches, marais bleuté
+    ((72, 118, 64), (96, 88, 84), (44, 92, 138)),
+    ((100, 120, 62), (92, 92, 78), (40, 100, 140)),
+    ((128, 108, 74), (112, 94, 76), (52, 88, 120)),
+    ((84, 100, 128), (84, 88, 108), (36, 82, 134)),
 ]
 
 
@@ -52,6 +55,15 @@ class Game:
         self.spr: dict[str, pygame.Surface] = {}
         for f in SPRITES.glob("*.png"):
             self.spr[f.stem] = pygame.image.load(str(f)).convert_alpha()
+        self.sheets: dict[str, tuple[pygame.Surface, dict]] = {}
+        for nm in ("hero", "enemy"):
+            try:
+                self.sheets[nm] = (pygame.image.load(str(SPRITES / f"{nm}.png")).convert_alpha(), json.loads((SPRITES / f"{nm}.json").read_text()))
+            except Exception:
+                pass
+        self.fx = Fx(PX_W * Z, PX_H * Z)
+        self.fx.enabled = os.environ.get("ERRANCE_FX", "1") != "0"
+        self.ground: dict = {}
         self.last_pos = (0.0, 0.0)
         self.moving = False
         self.cast_t = 0.0
@@ -84,6 +96,12 @@ class Game:
             img.fill(flash, special_flags=pygame.BLEND_RGB_ADD)
         self.canvas.blit(img, (int(x * Z - img.get_width() / 2), int((y + foot) * Z - img.get_height())))
 
+    def cell(self, name: str, anim: str, idx: int, row: int = 0):
+        sh, meta = self.sheets[name]
+        a = meta["anims"][anim]
+        w, h = meta["cell"]
+        return sh.subsurface(((a["start"] + idx % a["n"]) * w, row * h, w, h))
+
     def get(self, *keys):
         for k in keys:
             if k in self.spr:
@@ -91,6 +109,8 @@ class Game:
         return None
 
     def hero_image(self, p, t):
+        if "hero" in self.sheets:
+            return self.hero_cell(p, t)
         """Choisit l'image du héros : roulade, coup, sort, marche (4 temps) ou repos. Retourne (image, retourner, angle)."""
         if p.face[0]:
             self.hdir = p.face[0]
@@ -118,26 +138,87 @@ class Game:
             return img, flip, 0
         return self.get(base, "hero_s"), flip, 0
 
+    def hero_cell(self, p, t):
+        if p.face[0]:
+            self.hdir = p.face[0]
+        side = p.face[0] != 0
+        row = 2 if side else 0 if p.face[1] >= 0 else 1
+        flip = side and p.face[0] < 0
+        if p.dash_t > 0:
+            if side or True:
+                flip = self.hdir < 0
+            return self.cell("hero", "roll", int((1 - p.dash_t / .14) * 6), row), flip, 0
+        if p.attack_t > 0:
+            return self.cell("hero", "attack", min(4, int((1 - p.attack_t / .30) * 5)), row), flip, 0
+        if self.cast_t > 0:
+            return self.cell("hero", "cast", min(3, int((1 - self.cast_t / .25) * 4)), row), flip, 0
+        if self.moving:
+            return self.cell("hero", "walk", int(t * 12), row), flip, 0
+        return self.cell("hero", "idle", int(t * 2), row), flip, 0
+
     def foe_image(self, e, t):
+        if not e.boss and "enemy" in self.sheets:
+            if e.state == "windup":
+                return self.cell("enemy", "windup", int(t * 14))
+            if e.state == "lunge":
+                return self.cell("enemy", "lunge", 0)
+            return self.cell("enemy", "walk", int(t * 8))
         base = "boss" if e.boss else "enemy"
         if e.state in ("chase", "idle", "recover"):
             step = int(t * 6) % 4
             return self.get(base + ("_w1" if step == 1 else "_w2" if step == 3 else ""), base)
         return self.get(base)
 
+    # ---- décor
+    def ground_surface(self, room) -> pygame.Surface:
+        """Décor texturé d'un panneau, calculé une fois (graine fixe : le panneau garde le même aspect)."""
+        key = (self.world.seed, room.rx, room.ry)
+        if key in self.ground:
+            return self.ground[key]
+        floor, wall, water = BIOMES[room.biome]
+        r = random.Random(hash(key) & 0xFFFFFF)
+        s = pygame.Surface((PX_W, PX_H))
+        sh = lambda col, d: tuple(max(0, min(255, v + d)) for v in col)
+        for y in range(GH):
+            for x in range(GW):
+                t = room.tiles[y][x]
+                ox, oy = x * TILE, y * TILE
+                if t == WALL:
+                    pygame.draw.rect(s, sh(wall, r.randint(-5, 5)), (ox, oy, TILE, TILE))
+                    for by in (0, 5, 10):                      # briques
+                        pygame.draw.line(s, sh(wall, -22), (ox, oy + by), (ox + TILE, oy + by))
+                        off = 0 if (by // 5) % 2 == 0 else 4
+                        for bx in range(off, TILE, 8):
+                            pygame.draw.line(s, sh(wall, -22), (ox + bx, oy + by), (ox + bx, oy + by + 4))
+                    pygame.draw.line(s, sh(wall, 26), (ox, oy), (ox + TILE, oy))
+                elif t:
+                    pygame.draw.rect(s, water, (ox, oy, TILE, TILE))
+                else:
+                    pygame.draw.rect(s, sh(floor, r.randint(-4, 4) + (3 if (x + y) % 2 else 0)), (ox, oy, TILE, TILE))
+                    for _ in range(r.randint(2, 5)):
+                        s.set_at((ox + r.randrange(TILE), oy + r.randrange(TILE)), sh(floor, r.choice((-16, -10, 12, 18))))
+                    if r.random() < .3:                       # touffe d'herbe
+                        gx, gy = ox + r.randrange(2, 13), oy + r.randrange(4, 14)
+                        g = sh(floor, 26) if room.biome != 2 else sh(floor, 12)
+                        for dx, dy in ((0, 0), (0, -1), (-1, -2), (1, -2), (0, -3)):
+                            s.set_at((gx + dx, gy + dy), g)
+        self.ground[key] = s
+        if len(self.ground) > 40:
+            self.ground.pop(next(iter(self.ground)))
+        return s
+
     # ---- rendu
     def draw(self) -> None:
         w, low, c = self.world, self.low, self.canvas
         room = w.room
         floor, wall, water = BIOMES[room.biome]
-        low.fill(floor)
-        for y in range(GH):
+        low.blit(self.ground_surface(room), (0, 0))
+        for y in range(GH):                                   # l'eau scintille
             for x in range(GW):
-                t = room.tiles[y][x]
-                if t:
-                    pygame.draw.rect(low, wall if t == WALL else water, (x * TILE, y * TILE, TILE, TILE))
-                    if t == WALL:
-                        pygame.draw.rect(low, tuple(min(255, v + 14) for v in wall), (x * TILE, y * TILE, TILE, 3))
+                if room.tiles[y][x] == 2:
+                    for k in range(3):
+                        wx = x * TILE + int((k * 5 + w.time * 6 + y * 3) % 14)
+                        pygame.draw.line(low, (120, 170, 210), (wx, y * TILE + 4 + k * 4), (wx + 2, y * TILE + 4 + k * 4))
         pygame.transform.scale(low, (PX_W * Z, PX_H * Z), c)
         for k in (q for q in w.pickups if q.kind == "heart"):                 # cœurs à ramasser (clignotent avant de disparaître)
             if k.ttl < 0 or k.ttl > 4 or int(w.time * 8) % 2:
@@ -158,11 +239,20 @@ class Game:
         self.moving = abs(p.x - self.last_pos[0]) + abs(p.y - self.last_pos[1]) > .05
         self.last_pos = (p.x, p.y)
         self.cast_t = max(0.0, self.cast_t - 1 / 60)
+        def shadow(x, y, rw, rh):
+            sh = pygame.Surface((rw * Z * 2, rh * Z * 2), pygame.SRCALPHA)
+            pygame.draw.ellipse(sh, (0, 0, 0, 90), sh.get_rect())
+            c.blit(sh, (x * Z - sh.get_width() / 2, y * Z - sh.get_height() / 2))
+        shadow(p.x, p.y + 7, 6, 2)
+        for e in w.enemies:
+            shadow(e.x, e.y + e.w / 2 + 1, e.w * .55, 2.2 if not e.boss else 4)
+        for k in (q for q in w.pickups if q.kind == "chest"):
+            shadow(k.x, k.y + 6, 7, 2)
         for e in sorted(w.enemies, key=lambda q: q.y):
             img = self.foe_image(e, w.time)
             flash = (255, 255, 255) if e.stun > 0 else (120, 0, 0) if e.state == "windup" and int(e.t * 20) % 2 else None
             if img is not None:
-                self.blit_sprite(img, e.x, e.y, e.w / 2 + (4 if e.boss else 2), flip=e.x > p.x, flash=flash)
+                self.blit_sprite(img, e.x, e.y, e.w / 2 + (4 if e.boss else (4 if "enemy" in self.sheets else 2)), flip=e.x > p.x, flash=flash)
             else:
                 col = (150, 60, 160) if e.boss else (190, 70, 70)
                 pygame.draw.rect(c, (255, 255, 255) if e.stun > 0 else col, (int((e.x - e.w / 2) * Z), int((e.y - e.w / 2) * Z), e.w * Z, e.w * Z))
@@ -170,7 +260,7 @@ class Game:
             img, flip, ang = self.hero_image(p, w.time)
             if img is not None:
                 bob = -1 if self.moving and int(w.time * 9) % 2 and p.dash_t <= 0 and p.attack_t <= 0 else 0
-                self.blit_sprite(img, p.x, p.y + bob, 7 if not ang else 4, flip=flip, angle=ang)
+                self.blit_sprite(img, p.x, p.y + bob, (9 if "hero" in self.sheets else 7) if not ang else 4, flip=flip, angle=ang)
             else:
                 pygame.draw.rect(c, (120, 200, 230), (int((p.x - p.w / 2) * Z), int((p.y - p.w / 2) * Z), p.w * Z, p.w * Z))
         if 0 < p.attack_t < .22:            # arc du coup d'épée
@@ -190,6 +280,10 @@ class Game:
             if e.boss:
                 pygame.draw.rect(c, (30, 20, 40), (120, 16, 272, 10))
                 pygame.draw.rect(c, (190, 80, 200), (122, 18, int(268 * max(0, e.hp) / (18 * (2 + w.depth // 4) // 2 or 1)), 6))
+        lights = [(p.x * Z, (p.y - 4) * Z, 1.0)]
+        lights += [(k.x * Z, k.y * Z, .35) for k in w.pickups if k.kind == "chest"]
+        lights += [(b.x * Z, b.y * Z, .6) for b in w.bolts]
+        self.fx.apply(c, w.time, lights)
         for i in range(p.max_hp // 2):      # cœurs : 2 points de vie chacun
             full = p.hp - i * 2
             col = (220, 70, 80) if full >= 2 else (150, 70, 80) if full == 1 else (50, 30, 40)

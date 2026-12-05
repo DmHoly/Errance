@@ -1,0 +1,1 @@
+{"cell": [32, 32], "foot": 28, "anims": {"walk": {"start": 0, "n": 4, "fps": 8}, "windup": {"start": 4, "n": 2, "fps": 14}, "lunge": {"start": 6, "n": 1, "fps": 1}}}
