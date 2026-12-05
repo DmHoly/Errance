@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — Sophistication artistique de l'environnement
+
+- Terrain : heightfield continu (`HD2DTerrain.setup(w, d, res, heights)`, collision incluse), terrasses, talus, affleurements, mare, replats ; la roche apparaît d'elle-même sur les pentes (shader `terrain_splat`).
+- Textures : pavés irréguliers (formes, tailles, orientations, fissures, teintes, mousse), herbe plus calme.
+- Végétation : chênes, bouleaux, saule, épicéas, arbres morts, roseaux, buissons à baies, souches ; troncs irréguliers, racines, branches visibles ; bosquets composés.
+- Composition : puits, réserve de bois, banc, table, panneau, potager, clôtures, chemins secondaires, arbres d'avant-plan.
+- Personnage : contours noirs adoucis (`asset_factory process soften-outline`), cape rouge, shader de sprite dédié (plancher d'ambiance, liseré).
+- Correctif : erreur de parsing/shader qui laissait la fenêtre vide.
+
 ## 0.2.0 — Direction artistique
 - Scène de référence composée à la main (premier plan, plan intermédiaire, arrière-plan) à la place de la sandbox générique ; carte 48 x 56 avec terrasses étagées, chaumière, clôture, tonneaux, caisses, lanternes.
 - Caméra plus cinématographique : inclinaison 22°, FOV 24°, distance 16.
