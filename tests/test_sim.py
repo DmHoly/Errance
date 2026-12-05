@@ -129,4 +129,43 @@ def test_boss_leaves_two_hearts():
     for e in w.enemies:
         e.hp = 0
     w.step(Input())
-    assert len(w.pickups) == 2
+    assert sum(k.kind == "heart" for k in w.pickups) == 2
+
+
+def test_magic_costs_a_charge_hits_and_regens():
+    w = World(1)
+    w.enemies.append(Enemy(w.player.x, w.player.y + 60, hp=3, state="recover"))
+    w.player.face = (0, 1)
+    w.step(Input(magic=True))
+    assert w.player.mana < 1.1 and w.bolts
+    run(w, 60)
+    assert not w.bolts and w.enemies[0].hp == 1   # 1 dégât de base + 1 de magie
+    w.enemies.clear()
+    w.player.mana = 0.0
+    w.step(Input(magic=True))
+    assert not w.bolts                            # sans charge, rien ne part
+    run(w, 600)
+    assert w.player.mana >= 1                     # la magie se régénère
+
+
+def test_chest_gives_relic_and_boss_leaves_one():
+    from errance.sim import Pickup, RELICS
+    w = World(1)
+    w.pickups.append(Pickup(w.player.x, w.player.y, kind="chest"))
+    w.step(Input())
+    assert len(w.player.relics) == 1 and w.player.relics[0] in RELICS and "relic" in w.events
+    for i in range(1, BOSS_EVERY + 1):
+        w.depth = i - 1
+        w._enter(i, 0)
+    for e in w.enemies:
+        e.hp = 0
+    w.step(Input())
+    assert sum(k.kind == "chest" for k in w.pickups) == 1
+
+
+def test_relics_change_stats():
+    w = World(1)
+    p = w.player
+    for _ in range(len(__import__("errance.sim", fromlist=["x"]).RELICS)):
+        w._relic()
+    assert p.damage == 2 and p.max_hp == 8 and p.max_mana == 3 and p.speed > 78 and p.dash_k < 1

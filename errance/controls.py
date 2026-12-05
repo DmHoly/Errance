@@ -11,7 +11,7 @@ DEAD = 0.28
 class Controls:
     def __init__(self) -> None:
         self.pad = None
-        self._prev = {"attack": False, "dash": False, "start": False}
+        self._prev = {"attack": False, "dash": False, "start": False, "magic": False}
         self.connect()
 
     def connect(self) -> None:
@@ -35,7 +35,7 @@ class Controls:
 
     def _pad_state(self):
         mx = my = 0.0
-        atk = dash = start = False
+        atk = dash = start = mag = False
         if self.pad:
             try:
                 ax = self.pad.get_axis(pygame.CONTROLLER_AXIS_LEFTX) / 32767
@@ -47,10 +47,11 @@ class Controls:
                 atk = bool(b(pygame.CONTROLLER_BUTTON_X) or b(pygame.CONTROLLER_BUTTON_B))
                 dash = bool(b(pygame.CONTROLLER_BUTTON_A) or b(pygame.CONTROLLER_BUTTON_RIGHTSHOULDER)
                             or self.pad.get_axis(pygame.CONTROLLER_AXIS_TRIGGERRIGHT) > 12000)
+                mag = bool(b(pygame.CONTROLLER_BUTTON_Y) or b(pygame.CONTROLLER_BUTTON_LEFTSHOULDER))
                 start = bool(b(pygame.CONTROLLER_BUTTON_START))
             except Exception:
                 self.pad = None
-        return mx, my, atk, dash, start
+        return mx, my, atk, dash, start, mag
 
     def read(self) -> tuple[Input, bool]:
         """Retourne (Input de l'image, appui sur Pause)."""
@@ -60,10 +61,11 @@ class Controls:
         atk = bool(k[pygame.K_j] or k[pygame.K_SPACE])
         dash = bool(k[pygame.K_k] or k[pygame.K_LSHIFT])
         start = bool(k[pygame.K_ESCAPE] or k[pygame.K_p])
-        pmx, pmy, patk, pdash, pstart = self._pad_state()
+        mag = bool(k[pygame.K_l] or k[pygame.K_e])
+        pmx, pmy, patk, pdash, pstart, pmag = self._pad_state()
         mx, my = float(mx) + pmx, float(my) + pmy
-        atk, dash, start = atk or patk, dash or pdash, start or pstart
-        out = Input(mx, my, atk and not self._prev["attack"], dash and not self._prev["dash"])
+        atk, dash, start, mag = atk or patk, dash or pdash, start or pstart, mag or pmag
+        out = Input(mx, my, atk and not self._prev["attack"], dash and not self._prev["dash"], mag and not self._prev["magic"])
         pause = start and not self._prev["start"]
-        self._prev.update(attack=atk, dash=dash, start=start)
+        self._prev.update(attack=atk, dash=dash, start=start, magic=mag)
         return out, pause

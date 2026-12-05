@@ -19,6 +19,7 @@ class Input:
     my: float = 0.0
     attack: bool = False                   # front montant : un appui = un coup
     dash: bool = False
+    magic: bool = False                    # front montant : un appui = un sort
 
 
 def rect_hit(a, b) -> bool:
@@ -34,6 +35,7 @@ class Room:
     boss: bool
     biome: int
     hearts: list[tuple[float, float]] = field(default_factory=list)
+    chest: tuple[float, float] | None = None
 
     def solid(self, tx: int, ty: int) -> bool:
         if 0 <= tx < GW and 0 <= ty < GH:
@@ -90,7 +92,14 @@ def gen_room(seed: int, rx: int, ry: int, depth: int) -> Room:
             if t[ty][tx] == FLOOR:
                 hearts.append((tx * TILE + 8, ty * TILE + 8))
                 break
-    return Room(rx, ry, t, spawns, boss, biome, hearts)
+    chest = None
+    if depth > 0 and not boss and r.random() < .12:      # un coffre à relique, parfois
+        for _ in range(40):
+            tx, ty = r.randint(2, GW - 3), r.randint(2, GH - 3)
+            if t[ty][tx] == FLOOR and abs(tx - GW / 2) + abs(ty - GH / 2) > 3:
+                chest = (tx * TILE + 8, ty * TILE + 8)
+                break
+    return Room(rx, ry, t, spawns, boss, biome, hearts, chest)
 
 
 @dataclass
@@ -127,6 +136,29 @@ class Pickup:
         return (self.x - 5, self.y - 5, 10, 10)
 
 
+RELICS = {   # nom : (effet, description)
+    "lame": "Lame ancienne : +1 dégât",
+    "bottes": "Bottes usées : +10 % de vitesse",
+    "coeur": "Cœur de pierre : +1 cœur max, soin complet",
+    "sablier": "Sablier brisé : esquive 20 % plus rapide à revenir",
+    "fiole": "Fiole d'étoile : +1 charge de magie",
+}
+MAGIC_SPEED, MAGIC_LIFE = 170.0, 1.1
+
+
+@dataclass
+class Bolt:
+    x: float
+    y: float
+    vx: float
+    vy: float
+    life: float = MAGIC_LIFE
+
+    @property
+    def rect(self):
+        return (self.x - 4, self.y - 4, 8, 8)
+
+
 @dataclass
 class Player:
     x: float = PX_W / 2
@@ -144,6 +176,10 @@ class Player:
     ky: float = 0.0
     speed: float = 78.0
     damage: int = 1
+    mana: float = 2.0
+    max_mana: int = 2
+    dash_k: float = 1.0
+    relics: list[str] = field(default_factory=list)
 
     @property
     def rect(self):
@@ -166,6 +202,8 @@ class World:
         self.player = Player()
         self.rooms: dict[tuple[int, int], tuple[Room, list[Enemy], list[Pickup]]] = {}
         self.kills = 0
+        self.bolts: list[Bolt] = []
+        self.last_relic = ""
         self.dry = 0                       # morts d'ennemis depuis le dernier cœur : au bout de 4, le suivant en laisse un
         self.pos = (0, 0)
         self.depth = 0                     # panneaux découverts depuis le départ
@@ -199,7 +237,10 @@ class World:
             room = gen_room(self.seed, rx, ry, self.depth)
             hp = 2 + self.depth // 4
             foes = [Enemy(x, y, hp * (9 if room.boss else 1), boss=room.boss, w=28 if room.boss else 12) for x, y in room.spawns]
-            self.rooms[(rx, ry)] = (room, foes, [Pickup(x, y) for x, y in room.hearts])
+            picks = [Pickup(x, y) for x, y in room.hearts]
+            if room.chest:
+                picks.append(Pickup(room.chest[0], room.chest[1], kind="chest"))
+            self.rooms[(rx, ry)] = (room, foes, picks)
             self.events.append("room")
 
     # ---- mouvement
@@ -230,6 +271,7 @@ class World:
         p = self.player
         p.inv = max(0.0, p.inv - DT)
         p.dash_cd = max(0.0, p.dash_cd - DT)
+        p.mana = min(p.max_mana, p.mana + .12 * DT)
         mx, my = inp.mx, inp.my
         n = math.hypot(mx, my)
         if n > 1:
@@ -243,9 +285,15 @@ class World:
             self.events.append("swing")
         if p.attack_t > 0:
             p.attack_t = max(0.0, p.attack_t - DT)
+        # magie : un trait de feu dans la direction du regard, coûte une charge
+        if inp.magic and p.mana >= 1 and p.dash_t <= 0:
+            p.mana -= 1
+            self.bolts.append(Bolt(p.x + p.face[0] * 8, p.y + p.face[1] * 8, p.face[0] * MAGIC_SPEED, p.face[1] * MAGIC_SPEED))
+            self.events.append("magic")
+        self._bolts()
         # esquive
         if inp.dash and p.dash_cd <= 0 and p.dash_t <= 0 and (mx or my):
-            p.dash_t, p.dash_cd = DASH_T, DASH_CD
+            p.dash_t, p.dash_cd = DASH_T, DASH_CD * p.dash_k
             p.inv = max(p.inv, DASH_T + .05)
             self._dash = (mx, my)
             self.events.append("dash")
@@ -332,13 +380,55 @@ class World:
                 p.kx, p.ky = (p.x - e.x) / d * 190, (p.y - e.y) / d * 190
                 self.events.append("hurt")
 
+    def _bolts(self) -> None:
+        p = self.player
+        for b in list(self.bolts):
+            b.x += b.vx * DT
+            b.y += b.vy * DT
+            b.life -= DT
+            dead = b.life <= 0 or self.room.solid(int(b.x // TILE), int(b.y // TILE)) or not (0 <= b.x < PX_W and 0 <= b.y < PX_H)
+            for e in self.enemies:
+                if not dead and rect_hit(b.rect, e.rect):
+                    e.hp -= p.damage + 1
+                    e.stun = .22
+                    d = math.hypot(b.vx, b.vy) or 1
+                    e.kx, e.ky = b.vx / d * 90, b.vy / d * 90
+                    self.events.append("hit")
+                    dead = True
+            if dead:
+                self.bolts.remove(b)
+
+    def _relic(self, boss: bool = False) -> str:
+        r = random.Random(self.seed * 17 + len(self.player.relics) * 101 + self.kills)
+        pool = [k for k in RELICS if k not in self.player.relics] or list(RELICS)
+        k = r.choice(pool)
+        p = self.player
+        p.relics.append(k)
+        if k == "lame":
+            p.damage += 1
+        elif k == "bottes":
+            p.speed *= 1.1
+        elif k == "coeur":
+            p.max_hp += 2
+            p.hp = p.max_hp
+        elif k == "sablier":
+            p.dash_k *= .8
+        elif k == "fiole":
+            p.max_mana += 1
+            p.mana = p.max_mana
+        self.last_relic = k
+        self.events.append("relic")
+        return k
+
     def _drop(self, e: Enemy) -> None:
         """Un ennemi vaincu laisse parfois un cœur ; un Gardien en laisse deux. Au bout de 4 morts sans cœur, le suivant en laisse un."""
         self.kills += 1
+        self.player.mana = min(self.player.max_mana, self.player.mana + .35)   # frapper recharge un peu la magie
         r = random.Random(self.seed * 31 + self.kills)
         if e.boss:
-            for dx in (-10, 10):
-                self.pickups.append(Pickup(e.x + dx, e.y))
+            self.pickups.append(Pickup(e.x - 12, e.y))
+            self.pickups.append(Pickup(e.x + 12, e.y))
+            self.pickups.append(Pickup(e.x, e.y + 14, kind="chest"))      # un Gardien laisse aussi une relique
             self.events.append("drop")
             return
         self.dry += 1
@@ -355,7 +445,10 @@ class World:
                 if k.ttl <= 0:
                     self.pickups.remove(k)
                     continue
-            if p.hp < p.max_hp and rect_hit(p.rect, k.rect):
+            if k.kind == "chest" and rect_hit(p.rect, k.rect):
+                self.pickups.remove(k)
+                self._relic()
+            elif k.kind == "heart" and p.hp < p.max_hp and rect_hit(p.rect, k.rect):
                 p.hp = min(p.max_hp, p.hp + 2)
                 self.pickups.remove(k)
                 self.events.append("heal")
@@ -382,5 +475,6 @@ class World:
             p.x = PX_W - 4 if nx < 0 else 4
         if ny:
             p.y = PX_H - 4 if ny < 0 else 4
+        self.bolts.clear()
         self._enter(rx + nx, ry + ny)
         p.attack_t = 0.0

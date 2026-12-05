@@ -11,7 +11,7 @@ import pygame
 from .controls import Controls
 import math
 
-from .sim import GH, GW, LOCK, PX_H, PX_W, TILE, WALL, WATER, WINDUP, WINDUP_BOSS, DT, Input, World
+from .sim import RELICS, GH, GW, LOCK, PX_H, PX_W, TILE, WALL, WATER, WINDUP, WINDUP_BOSS, DT, Input, World
 
 SAVE = Path(os.environ.get("ERRANCE_SAVE", Path(__file__).resolve().parent.parent / "save.json"))
 SCALE = 3
@@ -49,6 +49,8 @@ class Game:
         self.paused = False
         self.flash = 0.0
         self.shake = 0.0
+        self.banner_t = 0.0
+        self.banner_ev: list[str] = []
 
     # ---- rendu
     def draw(self) -> None:
@@ -63,11 +65,19 @@ class Game:
                     pygame.draw.rect(c, wall if t == WALL else water, (x * TILE, y * TILE, TILE, TILE))
                     if t == WALL:
                         pygame.draw.rect(c, tuple(min(255, v + 14) for v in wall), (x * TILE, y * TILE, TILE, 3))
-        for k in w.pickups:                 # cœurs à ramasser (clignotent avant de disparaître)
+        for k in (q for q in w.pickups if q.kind == "heart"):                 # cœurs à ramasser (clignotent avant de disparaître)
             if k.ttl < 0 or k.ttl > 4 or int(w.time * 8) % 2:
                 bob = int(math.sin(w.time * 5 + k.x) * 1.5)
                 pygame.draw.rect(c, (235, 80, 100), (int(k.x - 4), int(k.y - 4 + bob), 8, 7))
                 pygame.draw.rect(c, (255, 200, 210), (int(k.x - 3), int(k.y - 3 + bob), 2, 2))
+        for k in w.pickups:
+            if k.kind == "chest":
+                pygame.draw.rect(c, (120, 80, 40), (int(k.x - 7), int(k.y - 5), 14, 10))
+                pygame.draw.rect(c, (240, 200, 90), (int(k.x - 7), int(k.y - 5), 14, 3))
+                pygame.draw.rect(c, (240, 200, 90), (int(k.x - 1), int(k.y - 1), 3, 4))
+        for b in w.bolts:
+            pygame.draw.rect(c, (255, 150, 60), (int(b.x - 4), int(b.y - 4), 8, 8))
+            pygame.draw.rect(c, (255, 240, 170), (int(b.x - 2), int(b.y - 2), 4, 4))
         for e in w.enemies:
             if e.state == "windup":         # télégraphe : trajectoire de la charge, rouge quand la visée est verrouillée
                 wt = WINDUP_BOSS if e.boss else WINDUP
@@ -98,7 +108,16 @@ class Game:
             full = p.hp - i * 2
             col = (220, 70, 80) if full >= 2 else (150, 70, 80) if full == 1 else (50, 30, 40)
             pygame.draw.rect(c, col, (6 + i * 11, 6, 9, 8))
+        for i in range(p.max_mana):          # charges de magie
+            f = max(0.0, min(1.0, p.mana - i))
+            pygame.draw.rect(c, (30, 40, 70), (6 + i * 9, 18, 7, 7))
+            pygame.draw.rect(c, (90, 170, 255), (6 + i * 9, 18 + int(7 * (1 - f)), 7, int(7 * f)))
         self.text(f"Panneau {w.depth}", PX_W - 70, 6)
+        if "relic" in self.banner_ev:
+            self.banner_t = 3.0
+        if self.banner_t > 0 and w.last_relic:
+            self.banner_t -= 1 / 60
+            self.text(RELICS[w.last_relic], 12, PX_H - 28)
         if w.locked:
             self.text("Un Gardien ferme le passage", 64, PX_H - 14)
         if w.dead:
@@ -150,6 +169,7 @@ class Game:
 
     def on_events(self) -> None:
         ev, self.world.events = self.world.events, []
+        self.banner_ev = ev
         if "death" in ev:
             self.save["deaths"] += 1
             self.save["best_depth"] = max(self.save["best_depth"], self.world.depth)

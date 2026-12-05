@@ -19,6 +19,7 @@ Python 3.10 ou plus. Les dépendances (pygame-ce) s'installent au premier lancem
 | Déplacement | flèches, WASD (ZQSD) | stick gauche, croix |
 | Épée | J, Espace | X, B |
 | Esquive | K, Maj | A, RB, gâchette droite |
+| Magie | L, E | Y, LB |
 | Pause | Échap, P | Menu |
 
 La manette est détectée au lancement et en cours de jeu (branchement à chaud).
@@ -33,7 +34,9 @@ Jalon 1 : le ressenti. Tout est en formes de couleur, pour régler le jeu avant 
 - [x] mort, retour au Foyer, compteur de morts
 - [x] télégraphe des ennemis (point d'exclamation, trajectoire de la charge qui se verrouille)
 - [x] soin : cœurs laissés par les ennemis (au moins un tous les 4), parfois posés dans un panneau, deux après un Gardien
-- [ ] butin, magie, arbre de compétences (Souvenirs)
+- [x] magie : un trait de feu (L, E ou Y / LB), 2 charges qui se régénèrent et se rechargent en tuant
+- [x] coffres à reliques (lame, bottes, cœur de pierre, sablier, fiole), un après chaque Gardien
+- [ ] arbre de compétences (Souvenirs) entre les morts
 - [ ] pixel art (style Super Nintendo) et rendu HD-2D
 - [ ] musique
 
