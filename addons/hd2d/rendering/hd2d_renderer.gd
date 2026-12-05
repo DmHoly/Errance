@@ -114,6 +114,11 @@ func apply_render() -> void:
 	e.glow_hdr_threshold = r.glow_hdr_threshold
 	e.glow_hdr_scale = r.glow_hdr_scale
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	e.ssr_enabled = r.ssr_enabled
+	e.ssr_max_steps = r.ssr_max_steps
+	e.ssr_fade_in = r.ssr_fade_in
+	e.ssr_fade_out = r.ssr_fade_out
+	e.ssr_depth_tolerance = r.ssr_depth_tolerance
 	e.ssao_enabled = r.ssao_enabled
 	e.ssao_radius = r.ssao_radius
 	e.ssao_intensity = r.ssao_intensity
@@ -158,3 +163,4 @@ func apply_lighting() -> void:
 			light.light_energy = float(light.get_meta("hd2d_base_energy")) * l.local_lights * light_multiplier
 			light.visible = light.light_energy > 0.01
 	HD2DMaterials.set_emission_boost(l.emission_boost)
+	RenderingServer.global_shader_parameter_set("hd2d_emission_boost", l.emission_boost)

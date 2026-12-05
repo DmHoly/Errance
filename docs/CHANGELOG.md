@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — biome cyberpunk et directeur artistique procédural
+
+Le moteur ne change pas, le biome oui : scène principale `scenes/cyberpunk/city.tscn` (la forêt reste dans `scenes/forest/`).
+
+- **HD2DArtDirector** (`addons/hd2d/composition/`, indépendant du biome) : calcule le tube de visibilité caméra -> chaque point navigable et en déduit la hauteur maximale d'un volume à chaque emplacement ; champ de masses (bruit basse fréquence), rythme étroit / dense / ouvert le long du parcours, cadrage par des volumes hauts du côté opposé à la caméra. Côté caméra, un lot trop haut devient un volume bas (kiosque, atelier) ou reste vide (espace négatif).
+- **Biome** : textures asphalte / trottoir / béton / tôle / caillebotis (Asset Factory), enseignes néon pixel art (palette turquoise, sodium, vert acide, rouge, blanc froid), façades modulaires (fenêtres sur la grille de texels, allumage par hachage, vitrines et rideaux), sol mouillé (flaques à contour en escalier, ondes de pluie par pas, marquage routier), lampadaires sodium, câbles posés seulement au-dessus de la hauteur libre, vapeur avec brume locale, pluie.
+- **Rendu** : réflexions écran (SSR) dans le profil de rendu, uniforme global `hd2d_emission_boost`, presets `cyber_night` / `cyber_dusk` / `cyber_day`.
+- **Validation automatique** (`python tools/validate_city.py`) : graines de référence 7, 21, 42, 5 scènes chacune, avec et sans directeur ; rapport `docs/VALIDATION.md`, référence `data/validation/reference.json`.
+- Tests : 30 (textures et enseignes cyberpunk ajoutés ; le caillebotis dépendait à tort de la graine : corrigé dans le générateur plutôt que dans le test).
+
 ## 0.5.0 — polish graphique
 
 **Transparence / anticrénelage** (banc `--bench`, 1080p, RX 9070 XT, scène immobile, vent coupé ; scintillement = écart moyen de luminance entre images consécutives, 0–255) :

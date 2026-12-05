@@ -13,6 +13,13 @@ extends HD2DProfile
 @export_range(0.0, 4.0, 0.01) var glow_hdr_threshold := 1.1    ## glow_hdr_threshold : luminance à partir de laquelle un pixel rayonne
 @export_range(0.0, 4.0, 0.01) var glow_hdr_scale := 1.2        ## glow_hdr_scale
 
+@export_group("Réflexions écran (Environment.ssr_*)")
+@export var ssr_enabled := false                                  ## sols mouillés, vitres, métal : reflète ce qui est à l'écran
+@export_range(8, 256, 1) var ssr_max_steps := 64
+@export_range(0.0, 4.0, 0.01) var ssr_fade_in := 0.15
+@export_range(0.0, 8.0, 0.01) var ssr_fade_out := 2.0
+@export_range(0.01, 4.0, 0.01) var ssr_depth_tolerance := 0.2
+
 @export_group("SSAO (Environment.ssao_*)")
 @export var ssao_enabled := true
 @export_range(0.01, 4.0, 0.01) var ssao_radius := 1.0

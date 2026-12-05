@@ -576,6 +576,31 @@
    "generator_version": "0.1.0",
    "seed": 42
   },
+  "sprites/signs": {
+   "config": {
+    "count": 16
+   },
+   "files": {
+    "assets/sprites/signs/neon_h_0.png": "29b8d8b0a23f0ee7",
+    "assets/sprites/signs/neon_h_1.png": "cbe5a6040866af3c",
+    "assets/sprites/signs/neon_h_2.png": "1f434593523d35ab",
+    "assets/sprites/signs/neon_h_3.png": "794c7ea63ceea8a0",
+    "assets/sprites/signs/neon_h_4.png": "cb8427a76d165743",
+    "assets/sprites/signs/neon_h_5.png": "cbc703291499f938",
+    "assets/sprites/signs/neon_h_6.png": "4763367762549357",
+    "assets/sprites/signs/neon_h_7.png": "e591e8652abea38e",
+    "assets/sprites/signs/neon_i_0.png": "11761456fedf93cd",
+    "assets/sprites/signs/neon_i_1.png": "de0bba062524e499",
+    "assets/sprites/signs/neon_i_2.png": "759856b33dc4adaa",
+    "assets/sprites/signs/neon_v_0.png": "eedb6faec1c39a4f",
+    "assets/sprites/signs/neon_v_1.png": "1a655c5632d916f6",
+    "assets/sprites/signs/neon_v_2.png": "4cc47cf93c68c923",
+    "assets/sprites/signs/neon_v_3.png": "48291477b6aee989",
+    "assets/sprites/signs/neon_v_4.png": "90277d12ed0305ac"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "texture/_import_test": {
    "config": {
     "colors": 16,
@@ -591,6 +616,20 @@
    },
    "generator_version": "0.1.0",
    "seed": 0
+  },
+  "texture/asphalt": {
+   "config": {
+    "size": 64
+   },
+   "files": {
+    "assets/textures/asphalt/albedo.png": "842e4da5b1b52ebd",
+    "assets/textures/asphalt/height.png": "019566b13f93eebc",
+    "assets/textures/asphalt/material.json": "551131ea2f61b19f",
+    "assets/textures/asphalt/normal.png": "e008e68d77b25d7e",
+    "assets/textures/asphalt/roughness.png": "400cb77c578f164f"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
   },
   "texture/bark": {
    "config": {
@@ -658,6 +697,20 @@
     "assets/textures/cobble/material.json": "cf29422dc5984f9c",
     "assets/textures/cobble/normal.png": "c265e1b62e710002",
     "assets/textures/cobble/roughness.png": "605921f4e08e81bb"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
+  "texture/concrete": {
+   "config": {
+    "size": 32
+   },
+   "files": {
+    "assets/textures/concrete/albedo.png": "93ac91af458e4198",
+    "assets/textures/concrete/height.png": "d1f11033254b15fe",
+    "assets/textures/concrete/material.json": "e00a029d421733e7",
+    "assets/textures/concrete/normal.png": "ed6425deafcf7fae",
+    "assets/textures/concrete/roughness.png": "055e3c1e84ce0384"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -734,6 +787,21 @@
    "generator_version": "0.1.0",
    "seed": 42
   },
+  "texture/grate": {
+   "config": {
+    "size": 32
+   },
+   "files": {
+    "assets/textures/grate/albedo.png": "1f8fa6a18ba03358",
+    "assets/textures/grate/height.png": "c63491a01b55eb9b",
+    "assets/textures/grate/material.json": "080153a1dc961275",
+    "assets/textures/grate/metallic.png": "e3a15d24b3c01349",
+    "assets/textures/grate/normal.png": "d5e7811b987f4b1e",
+    "assets/textures/grate/roughness.png": "92222e5d6dbce654"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
   "texture/leaf_litter": {
    "config": {
     "size": 64
@@ -758,6 +826,21 @@
     "assets/textures/leaves/material.json": "572538216b1a6cc8",
     "assets/textures/leaves/normal.png": "57257cc15d704dd3",
     "assets/textures/leaves/roughness.png": "97709716b9882ddf"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
+  "texture/metal_plate": {
+   "config": {
+    "size": 32
+   },
+   "files": {
+    "assets/textures/metal_plate/albedo.png": "3858a9bd28c50146",
+    "assets/textures/metal_plate/height.png": "c21fcfe3033c6096",
+    "assets/textures/metal_plate/material.json": "e0368ed75405ac0d",
+    "assets/textures/metal_plate/metallic.png": "0a0f9c2344dc5504",
+    "assets/textures/metal_plate/normal.png": "f78bd25b361c5632",
+    "assets/textures/metal_plate/roughness.png": "7fc11071a77f9d83"
    },
    "generator_version": "0.1.0",
    "seed": 42
@@ -828,6 +911,20 @@
     "assets/textures/sand/material.json": "9bb18c2310f9599c",
     "assets/textures/sand/normal.png": "d8b3afb774e35e47",
     "assets/textures/sand/roughness.png": "97709716b9882ddf"
+   },
+   "generator_version": "0.1.0",
+   "seed": 42
+  },
+  "texture/sidewalk": {
+   "config": {
+    "size": 32
+   },
+   "files": {
+    "assets/textures/sidewalk/albedo.png": "dda8f936226250a4",
+    "assets/textures/sidewalk/height.png": "5eea6f77fc66dda4",
+    "assets/textures/sidewalk/material.json": "8fe381615be0b50d",
+    "assets/textures/sidewalk/normal.png": "bd43d11fe278cfde",
+    "assets/textures/sidewalk/roughness.png": "5cc30e77e2b22d96"
    },
    "generator_version": "0.1.0",
    "seed": 42

@@ -65,3 +65,23 @@ def test_foliage_layers_have_no_black_outline():
     opaque = cv[cv[..., 3] > 0][:, :3]
     assert len(opaque) > 500
     assert (opaque.sum(axis=1) > 3 * 12).all()          # aucun pixel quasi noir : pas de contour systématique
+
+
+def test_cyberpunk_textures_are_deterministic_and_tileable():
+    from asset_factory.textures import cyberpunk, generators
+    for name in ("asphalt", "sidewalk", "concrete", "metal_plate", "grate"):
+        fn, size, _ = generators.REGISTRY[name]
+        a, b = fn(42, size), fn(42, size)
+        assert (a.albedo == b.albedo).all(), name
+        assert a.albedo.shape == (size, size, 3)
+        assert (fn(43, size).albedo != a.albedo).any(), name
+
+
+def test_neon_signs_have_dark_plate_and_bright_tubes():
+    import numpy as np
+    from asset_factory.sprites import signs
+    img = signs.horizontal(42, "turquoise", 4)
+    lum = img[..., :3].astype(float) @ np.array([.3, .59, .11])
+    assert (lum < 40).mean() > .6          # plaque majoritairement sombre
+    assert (lum > 150).sum() >= 8          # tubes lumineux présents
+    assert (signs.horizontal(42, "turquoise", 4) == img).all()

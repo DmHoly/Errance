@@ -39,7 +39,7 @@ static func ensure_globals() -> void:
 	_globals_ready = true
 	var have := RenderingServer.global_shader_parameter_get_list()
 	for spec in [["hd2d_camera_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 100, 0)], ["hd2d_focus_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO],
-			["hd2d_occ_strength", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], ["hd2d_occ_radii", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(2.4, 5.0)]]:
+			["hd2d_occ_strength", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], ["hd2d_occ_radii", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(2.4, 5.0)], ["hd2d_emission_boost", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0]]:
 		if not have.has(StringName(spec[0])):
 			RenderingServer.global_shader_parameter_add(spec[0], spec[1], spec[2])
 

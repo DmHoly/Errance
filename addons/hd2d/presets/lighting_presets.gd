@@ -40,6 +40,23 @@ static func make(id: String) -> HD2DLightingProfile:
 			p.ambient_color = Color("2c4478"); p.ambient_energy = 0.75; p.local_lights = 1.0
 			p.sky_top = Color("070c24"); p.sky_horizon = Color("1c2a52"); p.fog_color = Color("16223c"); p.volumetric_albedo = Color("5a78b8")
 			p.volumetric_fog_energy = 1.0; p.sun_volumetric_energy = 2.2; p.emission_boost = 2.4
+		"cyber_night":
+			# métropole nocturne : lune froide très faible, ambiance gris-vert sombre, brume polluée chauffée par le sodium
+			p.sun_color = Color("8fb4c8"); p.sun_energy = 0.5; p.sun_elevation_deg = 38.0; p.sun_azimuth_deg = 25.0
+			p.ambient_color = Color("34464a"); p.ambient_energy = 0.8; p.local_lights = 1.0; p.shadow_opacity = 0.9
+			p.sky_top = Color("04070a"); p.sky_horizon = Color("1d2a2e"); p.fog_color = Color("2a261e"); p.volumetric_albedo = Color("ffb070")
+			p.volumetric_fog_energy = 1.0; p.sun_volumetric_energy = 0.6; p.emission_boost = 1.7
+		"cyber_dusk":
+			p.sun_color = Color("ff8a44"); p.sun_energy = 1.0; p.sun_elevation_deg = 7.0; p.sun_azimuth_deg = -78.0
+			p.ambient_color = Color("48504c"); p.ambient_energy = 0.55; p.local_lights = 0.8; p.shadow_opacity = 0.9
+			p.sky_top = Color("1c2228"); p.sky_horizon = Color("a8806a"); p.fog_color = Color("4a4640"); p.volumetric_albedo = Color("d8b890")
+			p.volumetric_fog_energy = 0.6; p.sun_volumetric_energy = 0.35; p.emission_boost = 1.2
+		"cyber_day":
+			# jour de smog : ciel plombé, béton gris, néons presque invisibles
+			p.sun_color = Color("d8d0b8"); p.sun_energy = 0.95; p.sun_elevation_deg = 48.0; p.sun_azimuth_deg = -40.0
+			p.ambient_color = Color("8a8c88"); p.ambient_energy = 0.75; p.local_lights = 0.25; p.shadow_opacity = 0.85
+			p.sky_top = Color("7e8482"); p.sky_horizon = Color("b8b4a2"); p.fog_color = Color("9a9884"); p.volumetric_albedo = Color("c8c0a8")
+			p.volumetric_fog_energy = 0.8; p.sun_volumetric_energy = 1.0; p.emission_boost = 0.7
 		"interior":
 			p.sun_energy = 0.0; p.sun_shadows = false
 			p.ambient_color = Color("c8a880"); p.ambient_energy = 0.9; p.local_lights = 1.0

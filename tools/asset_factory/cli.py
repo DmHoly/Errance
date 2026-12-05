@@ -93,7 +93,8 @@ def _generate(kind: str, what: str, seed: int, size: int | None) -> int:
     else:
         from .sprites.vegetation import build_all as veg
         from .sprites.foliage import build_all as foliage
-        for p in veg(seed) + foliage(seed):
+        from .sprites.signs import build_all as signs
+        for p in veg(seed) + foliage(seed) + signs(seed):
             print("sprites", p)
     return 0
 

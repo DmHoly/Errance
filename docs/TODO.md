@@ -32,3 +32,11 @@ Constaté sur les captures, non résolu :
 - Le sol du sentier est uniforme : ajouter racines traversantes et flaques.
 - Sous-bois : fougères en forme de touffes raides, à redessiner.
 - Héros provisoire (23 px) ; aucune animation de marche dédiée au shader de sprite.
+
+
+## Biome cyberpunk (0.6.0)
+- Contraste du chemin et densité visuelle sous les seuils de nuit (voir docs/VALIDATION.md) : la rue est trop sombre et uniforme ; pistes : pools de lumière sur chaussée, enseignes en nombre, textures de sol plus contrastées.
+- Cohérence des masses (indice de Moran des hauteurs) sous le seuil : revoir la génération des hauteurs par quartier (une tentative de basse fréquence l'a dégradée).
+- Vapeur : sprites trop carrés (particules sans texture) ; remplacer par un sprite pixel art.
+- Façades : sens de lecture oblique depuis la caméra, ajouter des détails de relief (conduits, climatiseurs, escaliers de secours) sans augmenter la densité de géométrie.
+- Végétation procédurale transposée en accumulation de déchets : seulement ébauchée (amas de mobilier).

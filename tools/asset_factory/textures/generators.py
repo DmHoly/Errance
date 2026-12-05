@@ -580,3 +580,5 @@ REGISTRY["moss_floor"] = (moss_floor, 64, "sol de sous-bois moussu")
 REGISTRY["leaf_litter"] = (leaf_litter, 64, "litière de feuilles")
 REGISTRY["bark"] = (bark_v3, 32, "écorce en plaques")
 REGISTRY["birch_bark"] = (birch_bark, 32, "écorce de bouleau")
+
+from . import cyberpunk  # noqa: E402,F401  (enregistre les textures du biome cyberpunk)
